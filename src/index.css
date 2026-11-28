@@ -334,22 +334,35 @@
   animation: foil-sweep 6s ease-in-out infinite;
 }
 
-/* Clean Print Layout for Digital ID Card */
+/* Clean Print Layout for Digital ID Card & Personal QR Poster */
 @media print {
   body * {
     visibility: hidden !important;
   }
-  #fme-digital-id-print-area,
-  #fme-digital-id-print-area * {
+  body:not(.fme-printing-qr) #fme-digital-id-print-area,
+  body:not(.fme-printing-qr) #fme-digital-id-print-area * {
     visibility: visible !important;
   }
-  #fme-digital-id-print-area {
+  body:not(.fme-printing-qr) #fme-digital-id-print-area {
     position: fixed !important;
     left: 50% !important;
     top: 24px !important;
     transform: translateX(-50%) !important;
     width: 100% !important;
     max-width: 600px !important;
+    box-shadow: none !important;
+  }
+  body.fme-printing-qr #fme-personal-qr-print-area,
+  body.fme-printing-qr #fme-personal-qr-print-area * {
+    visibility: visible !important;
+  }
+  body.fme-printing-qr #fme-personal-qr-print-area {
+    position: fixed !important;
+    left: 50% !important;
+    top: 24px !important;
+    transform: translateX(-50%) !important;
+    width: 100% !important;
+    max-width: 440px !important;
     box-shadow: none !important;
   }
 }

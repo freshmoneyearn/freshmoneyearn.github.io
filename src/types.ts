@@ -56,6 +56,25 @@ export interface CardCustomization {
   showStatsBadge?: boolean;
 }
 
+export type ShareLogPlatform =
+  | 'WhatsApp'
+  | 'Telegram'
+  | 'Facebook'
+  | 'X (Twitter)'
+  | 'SMS'
+  | 'Copy Link'
+  | 'Copy ID'
+  | 'Other App'
+  | 'Direct Contact';
+
+export interface ShareLogEntry {
+  id: string;
+  platform: ShareLogPlatform;
+  targetContact?: string;
+  templateUsed?: string;
+  createdAt: string;
+}
+
 export interface UserProfile {
   id: string; // Document ID / auth UID
   userId: string; // Unique FME ID (e.g. FME1001)
@@ -76,6 +95,7 @@ export interface UserProfile {
   avatarFrame?: AvatarFrameType; // Premium Frame design system
   cardPrivacy?: CardPrivacySettings; // Public/Private & details masking
   cardCustomization?: CardCustomization; // Custom ID card theme, orientation, name font & QR promo copy
+  shareLogs?: ShareLogEntry[]; // History of referral link shares across platforms & contacts
   walletBalance: number; // in ₹
   totalEarned: number; // in ₹
   totalWithdrawn: number; // in ₹

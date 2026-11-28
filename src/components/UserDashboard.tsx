@@ -38,8 +38,9 @@ import {
   Layers,
   Lock,
   UserPlus,
+  QrCode,
 } from 'lucide-react';
-import { UserProfile, WithdrawalRequest, Transaction, PlanType, LeaderboardMember, ActivityLogItem, IncomeModelType, CardCustomization } from '../types';
+import { UserProfile, WithdrawalRequest, Transaction, PlanType, LeaderboardMember, ActivityLogItem, IncomeModelType, CardCustomization, ShareLogPlatform } from '../types';
 import { PLANS, CONTACT_EMAIL, WHATSAPP_NUMBER, OFFICIAL_UPI_ID, OFFICIAL_UPI_NAME } from '../data/plans';
 import {
   requestWithdrawal,
@@ -52,6 +53,8 @@ import {
   recordPlanPaymentTransaction,
   getUserActivityLog,
   getLeaderboardMembers,
+  recordShareLog,
+  removeShareLogEntry,
   DownlineReport,
 } from '../services/fmeService';
 import { compressImageFile } from '../utils/imageCompressor';
@@ -75,6 +78,8 @@ import { FmeCommunityFeed } from './FmeCommunityFeed';
 import { FmeFriendsNetwork } from './FmeFriendsNetwork';
 import { FmeMessengerModal } from './FmeMessengerModal';
 import { ProfilePhotoEditorModal } from './ProfilePhotoEditorModal';
+import { ReferralOverviewSection } from './ReferralOverviewSection';
+import { PersonalQrModal } from './PersonalQrModal';
 import { useToast } from './Toast';
 
 const AVATAR_PRESETS = [
@@ -147,8 +152,9 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({
   const [proofPreviewOpen, setProofPreviewOpen] = useState(false);
   const dashboardProofInputRef = React.useRef<HTMLInputElement>(null);
 
-  // Social Share Suite Modal State
+  // Social Share Suite & Personal QR Modal State
   const [socialShareOpen, setSocialShareOpen] = useState(false);
+  const [personalQrOpen, setPersonalQrOpen] = useState(false);
 
   // New Features Modal States
   const [chatModalOpen, setChatModalOpen] = useState(false);
@@ -201,9 +207,33 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({
     setLeaderboardMembers(leaders);
   };
 
+  const handleRecordShare = async (entry: {
+    platform: ShareLogPlatform;
+    targetContact?: string;
+    templateUsed?: string;
+  }) => {
+    const updated = await recordShareLog(user.userId, entry);
+    if (updated) {
+      onRefreshUser(updated);
+    }
+  };
+
+  const handleDeleteShareLog = async (logId: string) => {
+    const updated = await removeShareLogEntry(user.userId, logId);
+    if (updated) {
+      onRefreshUser(updated);
+      showToast('शेयर लॉग हटाया गया', 'प्रविष्टि शेयर लॉग से हटा दी गई।', 'info');
+    }
+  };
+
   const handleCopyLink = async () => {
     await copyToClipboard(referralLink);
     setCopiedLink(true);
+    void handleRecordShare({
+      platform: 'Copy Link',
+      targetContact: 'डैशबोर्ड रेफ़रल लिंक कॉपी',
+      templateUsed: 'Direct Referral Link',
+    });
     showToast(
       'रेफ़रल लिंक कॉपी हुआ (Referral Link Copied)!',
       'लिंक क्लिपबोर्ड में कॉपी हो गया है। इसे दोस्तों व सोशल मीडिया पर शेयर करें।',
@@ -215,6 +245,10 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({
   const handleCopyCode = async () => {
     await copyToClipboard(user.userId);
     setCopiedCode(true);
+    void handleRecordShare({
+      platform: 'Copy ID',
+      targetContact: `स्पॉन्सर ID (${user.userId}) कॉपी`,
+    });
     showToast(
       'FME स्पॉन्सर आईडी कॉपी हुई!',
       `आपकी आईडी ${user.userId} कॉपी हो गई है।`,
@@ -226,6 +260,11 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({
   const handleShareWhatsApp = () => {
     const text = `🔥 *FRESH MONEY EARN (FME) FAST INCOME SERVICE*\nनमस्ते! मैं FME के साथ 3 LEVEL ऑनलाइन कमाई कर रहा हूँ।\n\n📌 केवल ₹100, ₹500 या ₹1000 से सर्विस शुरू करें और करवाएं!\n• ₹100 पर: L1 ₹30, L2 ₹10, L3 ₹5\n• ₹500 पर: L1 ₹150, L2 ₹75, L3 ₹25\n• ₹1000 पर: L1 ₹400, L2 ₹150, L3 ₹50\n\nमेरी स्पॉन्सर आईडी: *${user.userId}*\nयहाँ क्लिक करके अभी रजिस्टर करें:\n👉 ${referralLink}`;
     window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`, '_blank');
+    void handleRecordShare({
+      platform: 'WhatsApp',
+      targetContact: 'WhatsApp डायरेक्ट शेयर',
+      templateUsed: 'Pre-filled Dashboard Pitch',
+    });
   };
 
   const handleWithdrawSubmit = async (e: React.FormEvent) => {
@@ -587,6 +626,17 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({
           >
             <Share2 className="w-3.5 h-3.5" />
             <span>सोशल शेयर</span>
+          </button>
+
+          {/* Generate Personal QR Quick Button */}
+          <button
+            type="button"
+            onClick={() => setPersonalQrOpen(true)}
+            className="px-3.5 py-2 rounded-xl text-xs font-black bg-amber-400 hover:bg-amber-300 text-slate-950 shadow-xs transition-all duration-200 active:scale-95 flex items-center gap-1.5 cursor-pointer"
+            title="अपना पर्सनल स्कैन करने योग्य QR कोड जनरेट व डाउनलोड करें"
+          >
+            <QrCode className="w-3.5 h-3.5" />
+            <span>Generate Personal QR</span>
           </button>
 
           {/* Add / Edit / Adjust Profile Photo (Always unlocked for every user) */}
@@ -1668,97 +1718,22 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({
             </div>
           </div>
 
-          {/* Referral Hub: Link & Social Share Suite */}
-          <div className="p-6 rounded-3xl bg-gradient-to-br from-[#1d5ec4] via-blue-900 to-slate-900 text-white shadow-lg space-y-5 border border-blue-600/40">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-[#ffe11b]/20 border border-[#ffe11b]/40 flex items-center justify-center">
-                  <Sparkles className="w-5 h-5 text-[#ffe11b]" />
-                </div>
-                <div>
-                  <h2 className="text-lg font-black tracking-tight">आपका पर्सनल इनवाइट व डायरेक्ट रेफ़रल लिंक</h2>
-                  <p className="text-[11px] text-blue-200">
-                    FME स्पॉन्सर आईडी: <strong className="font-mono text-yellow-300 bg-black/30 px-1.5 py-0.5 rounded">{user.userId}</strong>
-                  </p>
-                </div>
-              </div>
-
-              {/* Social Share Primary Highlight Button */}
-              <button
-                type="button"
-                onClick={() => setSocialShareOpen(true)}
-                className="py-2.5 px-4 rounded-2xl bg-gradient-to-r from-[#ffe11b] to-yellow-400 hover:from-yellow-400 hover:to-yellow-500 text-slate-950 font-black text-xs flex items-center justify-center gap-2 cursor-pointer transition-all duration-200 active:scale-95 shadow-md shrink-0"
-              >
-                <Share2 className="w-4 h-4 text-slate-950" />
-                <span>सोशल मीडिया पर शेयर करें</span>
-                <span className="hidden sm:inline-flex px-1.5 py-0.5 rounded-full bg-slate-950 text-white text-[9px] font-bold">
-                  WhatsApp & Telegram
-                </span>
-              </button>
-            </div>
-
-            <p className="text-xs sm:text-sm text-blue-100/90 leading-relaxed">
-              यह लिंक अपने दोस्तों, रिश्तेदारों व सोशल मीडिया ग्रुप्स में शेयर करें। ₹100 प्लान शेयर करने पर ₹65, ₹500 पर ₹365 और ₹1000 पर ₹765 इंस्टेंट डायरेक्ट पेआउट प्राप्त करें!
-            </p>
-
-            <div className="flex flex-col lg:flex-row gap-2.5">
-              <div className="flex-1 flex items-center gap-2 p-3 rounded-2xl bg-black/40 border border-blue-500/40 text-xs font-mono select-all truncate">
-                <span className="text-yellow-400 font-bold select-none shrink-0">लिंक:</span>
-                <span className="truncate">{referralLink}</span>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2 shrink-0">
-                <button
-                  type="button"
-                  onClick={handleCopyLink}
-                  className={`py-2.5 px-3.5 rounded-xl font-bold text-xs flex items-center gap-1.5 cursor-pointer transition-all duration-200 active:scale-95 shadow-sm ${
-                    copiedLink
-                      ? 'bg-yellow-300 text-slate-950 scale-102 ring-2 ring-white/50'
-                      : 'bg-white text-slate-950 hover:bg-slate-100'
-                  }`}
-                >
-                  {copiedLink ? (
-                    <CheckCheck className="w-4 h-4 text-emerald-800 animate-bounce" />
-                  ) : (
-                    <Copy className="w-4 h-4 text-slate-900" />
-                  )}
-                  <span>{copiedLink ? 'लिंक कॉपी हुआ ✓' : 'Copy Referral Link'}</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={handleShareWhatsApp}
-                  className="py-2.5 px-3.5 rounded-xl bg-[#25D366] hover:bg-[#1ebe5b] active:scale-95 text-white font-black text-xs flex items-center gap-1.5 cursor-pointer transition-all duration-200 shadow-sm"
-                  title="सीधे WhatsApp पर प्री-फिल्ड संदेश के साथ शेयर करें"
-                >
-                  <MessageSquare className="w-3.5 h-3.5" />
-                  <span>WhatsApp डायरेक्ट शेयर</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setSocialShareOpen(true)}
-                  className="py-2.5 px-3.5 rounded-xl bg-yellow-400 hover:bg-yellow-300 active:scale-95 text-slate-950 font-black text-xs flex items-center gap-1.5 cursor-pointer transition-all duration-200 shadow-sm"
-                  title="Telegram, QR कोड व सभी सोशल मीडिया विकल्प"
-                >
-                  <Share2 className="w-3.5 h-3.5" />
-                  <span>अन्य ऐप्स / QR</span>
-                </button>
-
-                {onOpenSponsorJoin && (
-                  <button
-                    type="button"
-                    onClick={onOpenSponsorJoin}
-                    className="py-2.5 px-3.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/30 active:scale-95 text-white font-black text-xs flex items-center gap-1.5 cursor-pointer transition-all duration-200"
-                    title="अपनी स्पॉन्सर ID से किसी नए सदस्य को जोड़ें"
-                  >
-                    <UserPlus className="w-3.5 h-3.5 text-[#ffe11b]" />
-                    <span>+ नया मेंबर जोड़ें</span>
-                  </button>
-                )}
-              </div>
-            </div>
-          </div>
+          {/* 🎯 REFERRAL OVERVIEW: Reward Milestone Progress Bar + Share Log */}
+          <ReferralOverviewSection
+            user={user}
+            planInfo={planInfo}
+            referralLink={referralLink}
+            directReferralsCount={Math.max(user.directReferralCount ?? 0, l1Count)}
+            totalTeamCount={l1Count + l2Count + l3Count}
+            copiedLink={copiedLink}
+            onCopyLink={handleCopyLink}
+            onShareWhatsApp={handleShareWhatsApp}
+            onOpenSocialShare={() => setSocialShareOpen(true)}
+            onOpenPersonalQr={() => setPersonalQrOpen(true)}
+            onOpenSponsorJoin={onOpenSponsorJoin}
+            onRecordShare={handleRecordShare}
+            onDeleteShareLog={handleDeleteShareLog}
+          />
 
           {/* Quick Recent Transactions Preview Card */}
           <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
@@ -2317,6 +2292,7 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({
         isOpen={socialShareOpen}
         onClose={() => setSocialShareOpen(false)}
         referralLink={referralLink}
+        onShareRecorded={handleRecordShare}
       />
 
       {/* 💳 ONLINE PAYMENT GATEWAY MODAL (UPI & STRIPE) */}
@@ -2371,6 +2347,15 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({
         onClose={() => setPhotoEditorOpen(false)}
         user={user}
         onPhotoSaved={onRefreshUser}
+      />
+
+      {/* 📱 PERSONAL REFERRAL QR CODE & PRINTABLE FLYER MODAL */}
+      <PersonalQrModal
+        isOpen={personalQrOpen}
+        onClose={() => setPersonalQrOpen(false)}
+        user={user}
+        referralLink={referralLink}
+        onShareRecorded={handleRecordShare}
       />
     </div>
   );

@@ -26,6 +26,8 @@ import {
   Friendship,
   SocialPost,
   SocialComment,
+  ShareLogEntry,
+  ShareLogPlatform,
 } from '../types';
 import {
   ALL_TIME_TOP_EARNERS,
@@ -1651,10 +1653,13 @@ export async function updateUserProfile(
   const updated = { ...users[idx], ...updates };
   users[idx] = updated;
 
-  // Save to Firestore
+  // Save to Firestore when backend is reachable
   try {
-    const userDocRef = doc(db, 'users', updated.id);
-    await setDoc(userDocRef, updated, { merge: true });
+    const canUseFirestore = await validateFirestoreConnection();
+    if (canUseFirestore) {
+      const userDocRef = doc(db, 'users', updated.id);
+      await setDoc(userDocRef, updated, { merge: true });
+    }
   } catch (err) {
     console.warn('Firestore updateUserProfile fallback:', err);
   }
@@ -1662,6 +1667,55 @@ export async function updateUserProfile(
   saveLocalUsers(users);
   setCurrentSessionUser(updated);
   return updated;
+}
+
+// Record a referral share event to user's persistent Share Log
+export async function recordShareLog(
+  userId: string,
+  entry: {
+    platform: ShareLogPlatform;
+    targetContact?: string;
+    templateUsed?: string;
+  }
+): Promise<UserProfile | null> {
+  const users = await getAllUsers();
+  const idx = users.findIndex((u) => u.userId === userId || u.id === userId);
+  if (idx === -1) return null;
+
+  const existingLogs: ShareLogEntry[] = Array.isArray(users[idx].shareLogs)
+    ? users[idx].shareLogs!
+    : [];
+
+  const sanitizedContact = entry.targetContact?.trim().slice(0, 80);
+  const sanitizedTemplate = entry.templateUsed?.trim().slice(0, 60);
+
+  const newEntry: ShareLogEntry = {
+    id: `share-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    platform: entry.platform,
+    ...(sanitizedContact ? { targetContact: sanitizedContact } : {}),
+    ...(sanitizedTemplate ? { templateUsed: sanitizedTemplate } : {}),
+    createdAt: new Date().toISOString(),
+  };
+
+  // Keep latest 100 share logs to keep document well under 1MB Firestore limit
+  const nextLogs = [newEntry, ...existingLogs].slice(0, 100);
+  return updateUserProfile(userId, { shareLogs: nextLogs });
+}
+
+// Remove an entry from user's persistent Share Log
+export async function removeShareLogEntry(
+  userId: string,
+  logId: string
+): Promise<UserProfile | null> {
+  const users = await getAllUsers();
+  const idx = users.findIndex((u) => u.userId === userId || u.id === userId);
+  if (idx === -1) return null;
+
+  const existingLogs: ShareLogEntry[] = Array.isArray(users[idx].shareLogs)
+    ? users[idx].shareLogs!
+    : [];
+  const nextLogs = existingLogs.filter((item) => item.id !== logId);
+  return updateUserProfile(userId, { shareLogs: nextLogs });
 }
 
 // ==========================================

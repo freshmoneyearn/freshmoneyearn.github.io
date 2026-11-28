@@ -14,7 +14,7 @@ import {
   CheckCircle2,
   Share,
 } from 'lucide-react';
-import { UserProfile } from '../types';
+import { UserProfile, ShareLogPlatform } from '../types';
 import { useToast } from './Toast';
 
 interface SocialShareModalProps {
@@ -22,6 +22,11 @@ interface SocialShareModalProps {
   isOpen: boolean;
   onClose: () => void;
   referralLink: string;
+  onShareRecorded?: (entry: {
+    platform: ShareLogPlatform;
+    targetContact?: string;
+    templateUsed?: string;
+  }) => void;
 }
 
 type MessageTemplateId = 'full' | 'short' | 'english';
@@ -31,6 +36,7 @@ export const SocialShareModal: React.FC<SocialShareModalProps> = ({
   isOpen,
   onClose,
   referralLink,
+  onShareRecorded,
 }) => {
   const { showToast } = useToast();
   const [selectedTemplate, setSelectedTemplate] = useState<MessageTemplateId>('full');
@@ -70,6 +76,11 @@ export const SocialShareModal: React.FC<SocialShareModalProps> = ({
     const encoded = encodeURIComponent(currentMessageText);
     const url = `https://api.whatsapp.com/send?text=${encoded}`;
     window.open(url, '_blank');
+    onShareRecorded?.({
+      platform: 'WhatsApp',
+      targetContact: 'WhatsApp चैट / ग्रुप',
+      templateUsed: templates[selectedTemplate].label,
+    });
     showToast(
       'WhatsApp खोला गया!',
       'आपका प्री-फिल्ड रेफ़रल संदेश WhatsApp पर लोड हो गया है।',
@@ -83,6 +94,11 @@ export const SocialShareModal: React.FC<SocialShareModalProps> = ({
     const encodedUrl = encodeURIComponent(referralLink);
     const url = `https://t.me/share/url?url=${encodedUrl}&text=${encodedText}`;
     window.open(url, '_blank');
+    onShareRecorded?.({
+      platform: 'Telegram',
+      targetContact: 'Telegram चैट / चैनल',
+      templateUsed: templates[selectedTemplate].label,
+    });
     showToast(
       'Telegram खोला गया!',
       'आपका प्री-फिल्ड संदेश Telegram पर शेयर करने के लिए तैयार है।',
@@ -98,6 +114,11 @@ export const SocialShareModal: React.FC<SocialShareModalProps> = ({
           title: 'FRESH MONEY EARN (FME) - रेफ़रल आमंत्रण',
           text: currentMessageText,
           url: referralLink,
+        });
+        onShareRecorded?.({
+          platform: 'Other App',
+          targetContact: 'सिस्टम शेयर शीट (ऐप)',
+          templateUsed: templates[selectedTemplate].label,
         });
         showToast('सफलतापूर्वक शेयर किया गया!', 'आपका आमंत्रण शेयर हो गया है।', 'success');
       } catch (err: any) {
@@ -116,6 +137,11 @@ export const SocialShareModal: React.FC<SocialShareModalProps> = ({
       referralLink
     )}&quote=${encodeURIComponent(currentMessageText)}`;
     window.open(url, '_blank', 'width=600,height=500');
+    onShareRecorded?.({
+      platform: 'Facebook',
+      targetContact: 'Facebook पोस्ट / स्टोरी',
+      templateUsed: templates[selectedTemplate].label,
+    });
   };
 
   // X / Twitter Share
@@ -123,18 +149,33 @@ export const SocialShareModal: React.FC<SocialShareModalProps> = ({
     const text = `🔥 FRESH MONEY EARN (FME): Earn 3-Level income online! Join using my referral code: ${user.userId}\n👉 ${referralLink}`;
     const url = `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}`;
     window.open(url, '_blank', 'width=600,height=500');
+    onShareRecorded?.({
+      platform: 'X (Twitter)',
+      targetContact: 'X (Twitter) पोस्ट',
+      templateUsed: 'Short Post',
+    });
   };
 
   // SMS Share
   const handleShareSMS = () => {
     const url = `sms:?body=${encodeURIComponent(currentMessageText)}`;
     window.open(url, '_self');
+    onShareRecorded?.({
+      platform: 'SMS',
+      targetContact: 'मोबाइल SMS',
+      templateUsed: templates[selectedTemplate].label,
+    });
   };
 
   // Copy Complete Formatted Message
   const handleCopyMessage = () => {
     navigator.clipboard.writeText(currentMessageText);
     setCopiedMessage(true);
+    onShareRecorded?.({
+      platform: 'Copy Link',
+      targetContact: 'पूरा प्रमोशन संदेश कॉपी किया गया',
+      templateUsed: templates[selectedTemplate].label,
+    });
     showToast(
       'पूरा संदेश कॉपी हो गया ✓',
       'प्री-फिल्ड रेफ़रल संदेश क्लिपबोर्ड में कॉपी हो गया है। इसे WhatsApp/Telegram पर पेस्ट करें।',
@@ -147,6 +188,10 @@ export const SocialShareModal: React.FC<SocialShareModalProps> = ({
   const handleCopyLinkOnly = () => {
     navigator.clipboard.writeText(referralLink);
     setCopiedLink(true);
+    onShareRecorded?.({
+      platform: 'Copy Link',
+      targetContact: 'सिर्फ रेफ़रल लिंक कॉपी',
+    });
     showToast('रेफ़रल लिंक कॉपी हुआ ✓', referralLink, 'success');
     setTimeout(() => setCopiedLink(false), 2500);
   };
@@ -155,6 +200,10 @@ export const SocialShareModal: React.FC<SocialShareModalProps> = ({
   const handleCopySponsorCode = () => {
     navigator.clipboard.writeText(user.userId);
     setCopiedCode(true);
+    onShareRecorded?.({
+      platform: 'Copy ID',
+      targetContact: `स्पॉन्सर ID (${user.userId}) कॉपी`,
+    });
     showToast('FME स्पॉन्सर आईडी कॉपी हुई ✓', user.userId, 'success');
     setTimeout(() => setCopiedCode(false), 2500);
   };

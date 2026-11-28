@@ -20,57 +20,59 @@ export const Hero: React.FC<HeroProps> = ({ onOpenJoin, onOpenCalculator }) => {
 
         {/* Top Tagline */}
         <div className="flex flex-wrap items-center justify-center gap-2 mb-6 text-center">
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs sm:text-sm font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/80 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
-            <Zap className="w-3.5 h-3.5 fill-emerald-600 dark:fill-emerald-400 text-emerald-600 dark:text-emerald-400" />
+          <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-black bg-emerald-100 text-emerald-950 dark:bg-emerald-950/80 dark:text-emerald-300 border-2 border-emerald-300 dark:border-emerald-700 shadow-xs">
+            <Zap className="w-4 h-4 fill-emerald-600 dark:fill-emerald-400 text-emerald-600 dark:text-emerald-400" />
             FRESH MONEY EARN (FME) FAST INCOME SERVICE
           </span>
-          <span className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-medium">
-            · 3-Level इनकम मॉडल
+          <span className="text-xs sm:text-sm text-slate-800 dark:text-slate-200 font-bold bg-white/80 dark:bg-slate-900/80 px-2.5 py-1 rounded-full border border-slate-300 dark:border-slate-700">
+            🇮🇳 3-Level इनकम मॉडल
           </span>
         </div>
 
         {/* Main Headings */}
-        <div className="text-center max-w-4xl mx-auto space-y-4">
-          <h1 className="text-3xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-slate-900 dark:text-white leading-[1.2]">
-            आ गया पैसा कमाने के लिए{' '}
-            <span className="text-emerald-600 dark:text-emerald-400 underline decoration-emerald-500/30 decoration-wavy">
-              ऑनलाइन का बेस्ट तरीका
+        <div className="text-center max-w-4xl mx-auto space-y-3 sm:space-y-4 px-1">
+          <h1 className="text-2xl sm:text-4xl lg:text-5xl font-black tracking-tight leading-snug sm:leading-[1.2] text-slate-950 dark:text-white break-words">
+            <span>आ गया पैसा कमाने का </span>
+            <span className="text-rainbow block sm:inline mt-1 sm:mt-0">
+              भारत का सर्वश्रेष्ठ तरीका
             </span>
           </h1>
 
-          <p className="text-xl sm:text-2xl font-bold text-slate-800 dark:text-slate-200">
-            अब कोई भी कमा सकता है <span className="text-emerald-700 dark:text-emerald-400">कम समय में ज्यादा से ज्यादा पैसा</span>
+          <p className="text-base sm:text-xl font-black text-slate-900 dark:text-slate-100 break-words">
+            अब हर भारतीय कमा सकता है{' '}
+            <span className="text-rainbow-gold block sm:inline mt-1 sm:mt-0">कम समय में ज्यादा से ज्यादा पैसा</span>
           </p>
 
-          <p className="text-base sm:text-lg text-slate-600 dark:text-slate-300 leading-relaxed max-w-2xl mx-auto pt-2">
-            जी हां, <strong>FRESH MONEY EARN (FME) FAST INCOME SERVICE</strong> लाया है पैसा कमाने का बिल्कुल नया और अनोखा तरीका। ज्यादा जानकारी के लिए हमसे जल्द से जल्द संपर्क करें, क्योंकि हम दे रहे हैं <strong>3 LEVEL तक</strong> पैसा कमाने का मौका!
+          <p className="text-xs sm:text-base text-slate-900 dark:text-slate-200 leading-relaxed max-w-2xl mx-auto pt-1 font-medium break-words">
+            जी हां, <strong className="font-black text-slate-950 dark:text-white">FRESH MONEY EARN (FME) FAST INCOME SERVICE</strong> लाया है पैसा कमाने का बिल्कुल नया और अनोखा तरीका। <strong className="font-black text-slate-950 dark:text-white">3 LEVEL तक</strong> प्रतिदिन अनलिमिटेड डायरेक्ट सेलिंग पैसिव इनकम पाएं!
           </p>
 
           {/* User Slogan Highlight */}
           <div className="pt-2">
-            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800/80 text-emerald-900 dark:text-emerald-200 font-extrabold text-xs sm:text-sm shadow-xs">
-              <Sparkles className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
-              <span>JOINING CHARGE PAYMENT करके JOIN कीजिए और दूसरों को JOIN करके अपनी कमाई शुरू करें।</span>
+            <div className="inline-flex items-center gap-2 px-3 py-2 sm:px-4 sm:py-2.5 rounded-2xl bg-white dark:bg-slate-900 border-2 border-amber-400 text-slate-950 dark:text-amber-200 font-black text-xs sm:text-sm shadow-md max-w-full text-left">
+              <Sparkles className="w-4 h-4 text-amber-500 shrink-0 animate-spin" />
+              <span className="break-words">🇮🇳 JOINING CHARGE PAYMENT करके JOIN कीजिए और दूसरों को JOIN कराकर अपनी दैनिक कमाई शुरू करें।</span>
             </div>
           </div>
         </div>
 
         {/* Action Buttons */}
-        <div className="mt-8 sm:mt-10 flex flex-col sm:flex-row items-center justify-center gap-3.5 max-w-xl mx-auto">
+        <div className="mt-6 sm:mt-10 flex flex-col sm:flex-row items-center justify-center gap-2.5 sm:gap-3.5 max-w-xl mx-auto w-full">
           <button
             type="button"
             onClick={() => onOpenJoin('500')}
-            className="w-full sm:w-auto px-7 py-3.5 rounded-xl font-bold text-base text-white bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 shadow-lg shadow-emerald-600/20 transition-all flex items-center justify-center gap-2 group cursor-pointer focus-visible:outline-2 focus-visible:outline-emerald-500"
+            className="btn-tiranga w-full sm:w-auto px-5 sm:px-8 py-3.5 sm:py-4 rounded-2xl text-sm sm:text-base flex items-center justify-center gap-2 cursor-pointer active:scale-95 shadow-md"
           >
-            <span>शुरू करें (मात्र ₹100 से)</span>
-            <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
+            <Zap className="w-5 h-5 text-black fill-black" />
+            <span className="text-black font-black">शुरू करें (मात्र ₹100 से)</span>
+            <ArrowRight className="w-5 h-5 text-black" />
           </button>
 
           <a
             href={telegramUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="w-full sm:w-auto px-6 py-3.5 rounded-xl font-bold text-base text-white bg-[#0088cc] hover:bg-[#0077b5] transition-all flex items-center justify-center gap-2 cursor-pointer shadow-md active:scale-95"
+            className="w-full sm:w-auto px-6 py-3.5 rounded-2xl font-black text-base text-white bg-[#0088cc] hover:bg-[#0077b5] transition-all flex items-center justify-center gap-2 cursor-pointer shadow-md active:scale-95 border border-sky-400/40"
           >
             <Send className="w-5 h-5 text-white" />
             <span>Telegram चैनल जॉइन करें</span>
@@ -79,76 +81,76 @@ export const Hero: React.FC<HeroProps> = ({ onOpenJoin, onOpenCalculator }) => {
           <button
             type="button"
             onClick={onOpenCalculator}
-            className="w-full sm:w-auto px-5 py-3.5 rounded-xl font-medium text-sm text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 transition-all flex items-center justify-center gap-2 cursor-pointer"
+            className="w-full sm:w-auto px-5 py-3.5 rounded-2xl font-black text-sm text-slate-950 dark:text-slate-100 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border-2 border-amber-400/70 shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer"
           >
-            <Calculator className="w-4 h-4 text-emerald-600" />
+            <Calculator className="w-4 h-4 text-amber-500" />
             <span>कमाई कैलकुलेटर</span>
           </button>
         </div>
 
         {/* Fast Value Highlights Grid */}
         <div className="mt-12 sm:mt-14 grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4 max-w-4xl mx-auto">
-          <div className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800/80 text-center shadow-xs">
-            <div className="text-2xl sm:text-3xl font-extrabold text-emerald-600 dark:text-emerald-400">
+          <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-800 text-center shadow-md">
+            <div className="text-2xl sm:text-3xl font-black text-emerald-600 dark:text-emerald-400">
               ₹100
             </div>
-            <div className="text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-200 mt-1">
+            <div className="text-xs sm:text-sm font-black text-slate-900 dark:text-slate-100 mt-1">
               न्यूनतम शुरुआत
             </div>
-            <div className="text-[11px] text-slate-500 dark:text-slate-400">
+            <div className="text-xs font-bold text-slate-800 dark:text-slate-300 mt-0.5">
               L1: ₹30 | L2: ₹10 | L3: ₹5
             </div>
           </div>
 
-          <div className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800/80 text-center shadow-xs">
-            <div className="text-2xl sm:text-3xl font-extrabold text-emerald-600 dark:text-emerald-400">
+          <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border-2 border-emerald-400 dark:border-emerald-600 text-center shadow-md">
+            <div className="text-2xl sm:text-3xl font-black text-emerald-600 dark:text-emerald-400">
               ₹500
             </div>
-            <div className="text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-200 mt-1">
+            <div className="text-xs sm:text-sm font-black text-slate-900 dark:text-slate-100 mt-1">
               सुपर सिल्वर (लोकप्रिय)
             </div>
-            <div className="text-[11px] text-slate-500 dark:text-slate-400">
+            <div className="text-xs font-bold text-slate-800 dark:text-slate-300 mt-0.5">
               L1: ₹150 | L2: ₹75 | L3: ₹25
             </div>
           </div>
 
-          <div className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800/80 text-center shadow-xs">
-            <div className="text-2xl sm:text-3xl font-extrabold text-emerald-600 dark:text-emerald-400">
+          <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border-2 border-amber-400 dark:border-amber-600 text-center shadow-md">
+            <div className="text-2xl sm:text-3xl font-black text-amber-600 dark:text-amber-400">
               ₹1000
             </div>
-            <div className="text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-200 mt-1">
+            <div className="text-xs sm:text-sm font-black text-slate-900 dark:text-slate-100 mt-1">
               गोल्ड प्रीमियर VIP
             </div>
-            <div className="text-[11px] text-slate-500 dark:text-slate-400">
+            <div className="text-xs font-bold text-slate-800 dark:text-slate-300 mt-0.5">
               L1: ₹400 | L2: ₹150 | L3: ₹50
             </div>
           </div>
 
-          <div className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800/80 text-center shadow-xs">
-            <div className="text-2xl sm:text-3xl font-extrabold text-emerald-600 dark:text-emerald-400">
+          <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border-2 border-blue-400 dark:border-blue-600 text-center shadow-md">
+            <div className="text-2xl sm:text-3xl font-black text-blue-600 dark:text-blue-400">
               3 LEVEL
             </div>
-            <div className="text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-200 mt-1">
+            <div className="text-xs sm:text-sm font-black text-slate-900 dark:text-slate-100 mt-1">
               डायरेक्ट + पैसिव इनकम
             </div>
-            <div className="text-[11px] text-slate-500 dark:text-slate-400">
+            <div className="text-xs font-bold text-slate-800 dark:text-slate-300 mt-0.5">
               तुरंत UPI/बैंक ट्रांसफर
             </div>
           </div>
         </div>
 
         {/* Quick bullets */}
-        <div className="mt-8 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs sm:text-sm text-slate-600 dark:text-slate-400">
+        <div className="mt-8 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-200">
           <span className="flex items-center gap-1.5">
-            <CheckCircle className="w-4 h-4 text-emerald-500 shrink-0" />
+            <CheckCircle className="w-4 h-4 text-emerald-600 shrink-0" />
             कोई मुश्किल फॉर्म नहीं
           </span>
           <span className="flex items-center gap-1.5">
-            <CheckCircle className="w-4 h-4 text-emerald-500 shrink-0" />
+            <CheckCircle className="w-4 h-4 text-emerald-600 shrink-0" />
             मोबाइल से ही पूरा काम
           </span>
           <span className="flex items-center gap-1.5">
-            <CheckCircle className="w-4 h-4 text-emerald-500 shrink-0" />
+            <CheckCircle className="w-4 h-4 text-emerald-600 shrink-0" />
             ईमेल: {CONTACT_EMAIL}
           </span>
         </div>

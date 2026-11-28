@@ -2,6 +2,7 @@ export type PlanType = '100' | '500' | '1000';
 export type PlanStatus = 'pending' | 'active' | 'rejected';
 export type UserRole = 'user' | 'admin';
 export type AvatarFrameType = 'crown_gold' | 'platinum_diamond' | 'cyber_emerald' | 'silver_classic' | 'none';
+export type IncomeModelType = 'direct' | 'level';
 
 export interface Plan {
   id: PlanType;
@@ -47,6 +48,7 @@ export interface UserProfile {
   sponsorName: string;
   plan: PlanType;
   planStatus: PlanStatus;
+  incomeModel?: IncomeModelType; // 'direct' = Direct Referral Plan, 'level' = 3-Level Team Income Plan
   role: UserRole;
   profilePic: string; // Avatar URL or avatar id
   avatarFrame?: AvatarFrameType; // Premium Frame design system
@@ -105,6 +107,22 @@ export interface WithdrawalRequest {
   createdAt: string;
 }
 
+export interface HomeSliderPhoto {
+  id: string; // 'slide-1' to 'slide-7'
+  index: number; // 1 to 7
+  url: string; // Base64 data URL or external URL
+  title?: string; // Optional banner title/headline
+  linkUrl?: string; // Optional destination link if user clicks photo
+  active: boolean; // whether this photo is active in the slider
+}
+
+export interface HomePopupSliderConfig {
+  enabled: boolean;
+  photos: HomeSliderPhoto[];
+  autoPlay: boolean;
+  intervalSeconds: number; // default 3 or 4
+}
+
 export interface SystemSettings {
   adminUpiId: string;
   adminUpiName: string;
@@ -117,6 +135,7 @@ export interface SystemSettings {
   allowDirectRegistration: boolean;
   customLogoUrl?: string;
   selectedLogoId?: string;
+  homeSliderConfig?: HomePopupSliderConfig;
 }
 
 export interface NotificationItem {
@@ -130,6 +149,58 @@ export interface NotificationItem {
   actionUrl?: string;
 }
 
+export interface FriendRequest {
+  id: string;
+  fromUserId: string; // userId or doc id (e.g. FME1024)
+  fromUserName: string;
+  fromUserFmeId: string;
+  fromUserProfilePic: string;
+  toUserId: string;
+  toUserName: string;
+  toUserFmeId?: string;
+  status: 'pending' | 'accepted' | 'rejected';
+  createdAt: string;
+}
+
+export interface Friendship {
+  id: string;
+  user1Id: string;
+  user2Id: string;
+  createdAt: string;
+}
+
+export interface SocialComment {
+  id: string;
+  postId: string;
+  authorId: string;
+  authorName: string;
+  authorFmeId: string;
+  authorProfilePic: string;
+  content: string;
+  createdAt: string;
+}
+
+export interface SocialPost {
+  id: string;
+  authorId: string;
+  authorName: string;
+  authorFmeId: string;
+  authorProfilePic: string;
+  authorPlan?: PlanType;
+  authorIncomeModel?: IncomeModelType;
+  content: string;
+  photoUrl?: string;
+  videoUrl?: string; // YouTube or direct video
+  linkUrl?: string;
+  linkTitle?: string;
+  linkDesc?: string;
+  likes: string[]; // array of userIds
+  comments: SocialComment[];
+  category?: 'general' | 'payout' | 'announcement' | 'motivation';
+  createdAt: string;
+  pinned?: boolean;
+}
+
 export interface ChatMessage {
   id: string;
   fromUserId: string;
@@ -139,6 +210,10 @@ export interface ChatMessage {
   message: string;
   createdAt: string;
   read: boolean;
+  attachmentUrl?: string;
+  attachmentType?: 'image' | 'video' | 'link' | 'payment_proof';
+  attachmentTitle?: string;
+  attachmentDesc?: string;
 }
 
 export interface InquiryForm {

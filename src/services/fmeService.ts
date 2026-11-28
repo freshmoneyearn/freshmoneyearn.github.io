@@ -13,6 +13,7 @@ import {
 } from 'firebase/firestore';
 import {
   UserProfile,
+  IncomeModelType,
   Transaction,
   WithdrawalRequest,
   SystemSettings,
@@ -21,6 +22,10 @@ import {
   ChatMessage,
   LeaderboardMember,
   ActivityLogItem,
+  FriendRequest,
+  Friendship,
+  SocialPost,
+  SocialComment,
 } from '../types';
 import {
   PLANS,
@@ -41,6 +46,12 @@ export const DEFAULT_SETTINGS: SystemSettings = {
   adminSecretPassword: ADMIN_SECRET_CODE,
   stripeEnabled: true,
   allowDirectRegistration: true,
+  homeSliderConfig: {
+    enabled: true,
+    photos: [],
+    autoPlay: true,
+    intervalSeconds: 3.5,
+  },
 };
 
 // Seed default Admin and initial demo users in case database is freshly created
@@ -58,6 +69,7 @@ export const DEFAULT_ADMIN: UserProfile = {
   sponsorName: 'FRESH MONEY EARN SYSTEM',
   plan: '1000',
   planStatus: 'active',
+  incomeModel: 'level',
   role: 'admin',
   profilePic: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80',
   avatarFrame: 'crown_gold',
@@ -91,6 +103,7 @@ export const DEMO_USER: UserProfile = {
   sponsorName: 'विकास कुमार (Vikas Kumar)',
   plan: '500',
   planStatus: 'active',
+  incomeModel: 'direct',
   role: 'user',
   profilePic: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=200&q=80',
   avatarFrame: 'platinum_diamond',
@@ -850,6 +863,7 @@ export async function registerUser(data: {
   upiName: string;
   sponsorId: string;
   plan: PlanType;
+  incomeModel?: IncomeModelType;
   profilePic?: string;
   password?: string;
   paymentProof?: string;
@@ -875,6 +889,7 @@ export async function registerUser(data: {
     sponsorName,
     plan: data.plan,
     planStatus: 'pending', // Starts pending until activated
+    incomeModel: data.incomeModel || 'direct', // 'direct' = Direct Referral Plan, 'level' = 3-Level Team Income Plan
     role: data.email.toLowerCase() === CONTACT_EMAIL.toLowerCase() ? 'admin' : 'user',
     profilePic:
       data.profilePic ||
@@ -1668,9 +1683,9 @@ export async function getNotifications(userId?: string): Promise<NotificationIte
 }
 
 // ==========================================
-// 💬 1-ON-1 PRIVATE CHAT / PERSONAL GUIDE
+// 💬 1-ON-1 MESSENGER CHAT & MEDIA ATTACHMENTS
 // ==========================================
-const STORAGE_CHAT = 'fme_chat_cache_v3';
+const STORAGE_CHAT = 'fme_chat_cache_v4';
 
 const INITIAL_CHATS: ChatMessage[] = [
   {
@@ -1680,8 +1695,44 @@ const INITIAL_CHATS: ChatMessage[] = [
     senderName: 'विकास कुमार (सुपर एडमिन)',
     senderRole: 'admin',
     message: 'नमस्ते राहुल जी! FRESH MONEY EARN में आपका स्वागत है। अगर आपको टीम बनाने, प्लान एक्टिवेशन या विड्रॉल में कोई भी मदद चाहिए तो बेझिझक यहाँ पूछें।',
-    createdAt: new Date(Date.now() - 3600000 * 2).toISOString(),
+    createdAt: new Date(Date.now() - 3600000 * 5).toISOString(),
     read: true,
+  },
+  {
+    id: 'chat-2',
+    fromUserId: 'FME1024',
+    toUserId: 'FME_ADMIN',
+    senderName: 'राहुल शर्मा (Rahul Sharma)',
+    senderRole: 'user',
+    message: 'धन्यवाद सर! मेरा आज का ₹1,000 का UPI विड्रॉल प्राप्त हो गया है। बहुत शानदार सिस्टम है!',
+    createdAt: new Date(Date.now() - 3600000 * 4).toISOString(),
+    read: true,
+    attachmentType: 'payment_proof',
+    attachmentTitle: '₹1,000 UPI Payout Success Screenshot',
+    attachmentUrl: 'https://images.unsplash.com/photo-1559526324-4b87b5e36e44?auto=format&fit=crop&w=600&q=80',
+  },
+  {
+    id: 'chat-3',
+    fromUserId: 'FME2041',
+    toUserId: 'FME1024',
+    senderName: 'अमित वर्मा (Amit Verma)',
+    senderRole: 'user',
+    message: 'नमस्ते राहुल भाई! मैंने आज 2 नए मेंबर्स को डायरेक्ट रेफरल प्लान में जोड़ दिया है। आगे की रणनीति पर बात करनी है।',
+    createdAt: new Date(Date.now() - 3600000 * 2).toISOString(),
+    read: false,
+  },
+  {
+    id: 'chat-4',
+    fromUserId: 'FME2042',
+    toUserId: 'FME1024',
+    senderName: 'पूजा सिंह (Pooja Singh)',
+    senderRole: 'user',
+    message: 'राहुल जी, यह नया वीडियो देखकर अपनी टीम में शेयर करें। बहुत तेज़ी से जॉइनिंग्स आ रही हैं!',
+    createdAt: new Date(Date.now() - 3600000 * 1).toISOString(),
+    read: true,
+    attachmentType: 'video',
+    attachmentTitle: 'FME प्लान से ₹5,000 दैनिक कैसे कमाएं',
+    attachmentUrl: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
   },
 ];
 
@@ -1690,7 +1741,7 @@ function getLocalChats(): ChatMessage[] {
     const raw = localStorage.getItem(STORAGE_CHAT);
     if (raw) {
       const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed)) return parsed;
+      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
     }
   } catch (e) {}
   return INITIAL_CHATS;
@@ -1703,31 +1754,22 @@ function saveLocalChats(chats: ChatMessage[]) {
 }
 
 export async function getChatMessages(userId: string): Promise<ChatMessage[]> {
-  try {
-    const colRef = collection(db, 'chats');
-    const snap = await getDocs(colRef);
-    if (!snap.empty) {
-      const all = snap.docs.map((d) => d.data() as ChatMessage);
-      const userChats = all.filter(
-        (m) =>
-          (m.fromUserId === userId && m.toUserId === 'FME_ADMIN') ||
-          (m.fromUserId === 'FME_ADMIN' && m.toUserId === userId)
-      );
-      userChats.sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
-      return userChats;
-    }
-  } catch (e) {
-    console.warn('Firestore getChatMessages fallback:', e);
-  }
+  // Legacy compatibility: chats with admin
+  return getConversationMessages(userId, 'FME_ADMIN');
+}
 
+export async function getConversationMessages(user1Id: string, user2Id: string): Promise<ChatMessage[]> {
   const local = getLocalChats();
-  const userChats = local.filter(
-    (m) =>
-      (m.fromUserId === userId && (m.toUserId === 'FME_ADMIN' || m.toUserId === 'admin')) ||
-      ((m.fromUserId === 'FME_ADMIN' || m.fromUserId === 'admin') && m.toUserId === userId)
-  );
-  userChats.sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
-  return userChats;
+  const filtered = local.filter((m) => {
+    const match1 = (m.fromUserId === user1Id || (user1Id === 'FME_ADMIN' && m.fromUserId === 'admin')) &&
+      (m.toUserId === user2Id || (user2Id === 'FME_ADMIN' && m.toUserId === 'admin'));
+    const match2 = (m.fromUserId === user2Id || (user2Id === 'FME_ADMIN' && m.fromUserId === 'admin')) &&
+      (m.toUserId === user1Id || (user1Id === 'FME_ADMIN' && m.toUserId === 'admin'));
+    return match1 || match2;
+  });
+
+  filtered.sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
+  return filtered;
 }
 
 export async function sendChatMessage(msg: {
@@ -1736,6 +1778,10 @@ export async function sendChatMessage(msg: {
   senderName: string;
   senderRole: 'user' | 'admin';
   message: string;
+  attachmentUrl?: string;
+  attachmentType?: 'image' | 'video' | 'link' | 'payment_proof';
+  attachmentTitle?: string;
+  attachmentDesc?: string;
 }): Promise<ChatMessage> {
   const newMsg: ChatMessage = {
     ...msg,
@@ -1751,10 +1797,141 @@ export async function sendChatMessage(msg: {
   try {
     await setDoc(doc(db, 'chats', newMsg.id), newMsg);
   } catch (e) {
-    console.warn('Firestore sendChatMessage fallback:', e);
+    // offline / local fallback
+  }
+
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('fme_chat_updated'));
   }
 
   return newMsg;
+}
+
+export async function markConversationAsRead(currentUserId: string, partnerId: string): Promise<void> {
+  const local = getLocalChats();
+  let changed = false;
+  local.forEach((m) => {
+    if (m.toUserId === currentUserId && (m.fromUserId === partnerId || (partnerId === 'FME_ADMIN' && m.fromUserId === 'admin'))) {
+      if (!m.read) {
+        m.read = true;
+        changed = true;
+      }
+    }
+  });
+  if (changed) {
+    saveLocalChats(local);
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('fme_chat_updated'));
+    }
+  }
+}
+
+export function getTotalUnreadChatCount(currentUserId: string): number {
+  try {
+    const allChats = getLocalChats();
+    const count = allChats.filter((m) => {
+      const isTarget =
+        m.toUserId === currentUserId ||
+        (currentUserId === 'FME_ADMIN' && (m.toUserId === 'admin' || m.toUserId === 'FME_ADMIN'));
+      return isTarget && !m.read;
+    }).length;
+    return count;
+  } catch (e) {
+    return 0;
+  }
+}
+
+export async function getUserConversations(currentUserId: string): Promise<{
+  partnerId: string;
+  partnerName: string;
+  partnerPic: string;
+  partnerPlan?: PlanType;
+  partnerRole: string;
+  lastMessage: string;
+  lastTimestamp: string;
+  unreadCount: number;
+}[]> {
+  const users = await getAllUsers();
+  const allChats = getLocalChats();
+
+  // Find all distinct partner IDs
+  const partnerMap = new Map<string, { lastMsg: ChatMessage; unread: number }>();
+
+  allChats.forEach((m) => {
+    let partnerId = '';
+    if (m.fromUserId === currentUserId || (currentUserId === 'FME_ADMIN' && m.fromUserId === 'admin')) {
+      partnerId = m.toUserId;
+    } else if (m.toUserId === currentUserId || (currentUserId === 'FME_ADMIN' && m.toUserId === 'admin')) {
+      partnerId = m.fromUserId;
+    }
+
+    if (!partnerId) return;
+    if (partnerId === 'admin') partnerId = 'FME_ADMIN';
+
+    const existing = partnerMap.get(partnerId);
+    const isUnread = (m.toUserId === currentUserId || (currentUserId === 'FME_ADMIN' && m.toUserId === 'admin')) && !m.read;
+
+    if (!existing) {
+      partnerMap.set(partnerId, { lastMsg: m, unread: isUnread ? 1 : 0 });
+    } else {
+      if (new Date(m.createdAt).getTime() > new Date(existing.lastMsg.createdAt).getTime()) {
+        existing.lastMsg = m;
+      }
+      if (isUnread) {
+        existing.unread += 1;
+      }
+    }
+  });
+
+  // Ensure Admin is always available in conversation list if current user is not Admin
+  if (currentUserId !== 'FME_ADMIN' && !partnerMap.has('FME_ADMIN')) {
+    partnerMap.set('FME_ADMIN', {
+      lastMsg: {
+        id: 'init-admin',
+        fromUserId: 'FME_ADMIN',
+        toUserId: currentUserId,
+        senderName: 'विकास कुमार (सुपर एडमिन)',
+        senderRole: 'admin',
+        message: 'नमस्ते! FRESH MONEY EARN में आपका स्वागत है। कोई भी सवाल हो तो पूछें।',
+        createdAt: new Date().toISOString(),
+        read: true,
+      },
+      unread: 0,
+    });
+  }
+
+  const results: {
+    partnerId: string;
+    partnerName: string;
+    partnerPic: string;
+    partnerPlan?: PlanType;
+    partnerRole: string;
+    lastMessage: string;
+    lastTimestamp: string;
+    unreadCount: number;
+  }[] = [];
+
+  partnerMap.forEach((val, partnerId) => {
+    const userObj = users.find((u) => u.userId === partnerId || u.id === partnerId);
+    const partnerName = userObj ? userObj.name : partnerId === 'FME_ADMIN' ? 'विकास कुमार (सुपर एडमिन)' : partnerId;
+    const partnerPic = userObj?.profilePic || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80';
+    const partnerRole = userObj?.role || (partnerId === 'FME_ADMIN' ? 'admin' : 'user');
+    const partnerPlan = userObj?.plan;
+
+    results.push({
+      partnerId,
+      partnerName,
+      partnerPic,
+      partnerPlan,
+      partnerRole,
+      lastMessage: val.lastMsg.message || (val.lastMsg.attachmentType ? `[${val.lastMsg.attachmentType.toUpperCase()}] फ़ाइल` : ''),
+      lastTimestamp: val.lastMsg.createdAt,
+      unreadCount: val.unread,
+    });
+  });
+
+  results.sort((a, b) => new Date(b.lastTimestamp).getTime() - new Date(a.lastTimestamp).getTime());
+  return results;
 }
 
 // Get list of users with chat history (for Admin Chat Inbox)
@@ -1789,8 +1966,18 @@ export async function getChatUserList(): Promise<
 export function verifyAdminPassword(password: string): boolean {
   if (!password) return false;
   const p = password.trim();
-  // Secret password RAINAKSH specified by user
-  return p === ADMIN_SECRET_CODE || p === 'RAINAKSH' || p === 'admin';
+  let currentSecret = ADMIN_SECRET_CODE;
+  try {
+    const raw = localStorage.getItem('fme_system_settings_v3');
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed.adminSecretPassword) {
+        currentSecret = parsed.adminSecretPassword;
+      }
+    }
+  } catch (e) {}
+
+  return p === currentSecret || p === ADMIN_SECRET_CODE;
 }
 
 const STORAGE_SETTINGS = 'fme_system_settings_v3';
@@ -1832,6 +2019,12 @@ export async function adminUpdateUser(userId: string, updates: Partial<UserProfi
 
   users[idx] = { ...users[idx], ...updates };
   saveLocalUsers(users);
+
+  // Sync active session if the user being edited is currently logged in
+  const sessionUser = getCurrentSessionUser();
+  if (sessionUser && (sessionUser.userId === userId || sessionUser.id === userId || sessionUser.userId === users[idx].userId)) {
+    setCurrentSessionUser({ ...sessionUser, ...updates });
+  }
 
   try {
     await setDoc(doc(db, 'users', users[idx].id), users[idx], { merge: true });
@@ -2247,6 +2440,457 @@ export async function getUserActivityLog(userId: string): Promise<ActivityLogIte
     console.warn('getUserActivityLog fallback:', e);
     return [];
   }
+}
+
+// ==========================================
+// 🌐 FACEBOOK-STYLE COMMUNITY POSTS & FEED
+// ==========================================
+const STORAGE_POSTS = 'fme_social_posts_v2';
+
+const INITIAL_POSTS: SocialPost[] = [
+  {
+    id: 'post-admin-welcome',
+    authorId: 'fme-admin-root',
+    authorName: 'विकास कुमार (Vikas Kumar - सुपर एडमिन)',
+    authorFmeId: 'FME_ADMIN',
+    authorProfilePic: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80',
+    authorPlan: '1000',
+    authorIncomeModel: 'level',
+    category: 'announcement',
+    pinned: true,
+    content: '🇮🇳 FRESH MONEY EARN कम्युनिटी में आपका स्वागत है! \n\nयहाँ आप सभी मेंबर्स अपने रेफरल लिंक, दैनिक कमाई के स्क्रीनशॉट, सफलता के वीडियो और टिप्स बेझिझक शेयर कर सकते हैं। एक दूसरे को फ्रेंड बनाएं, मैसेंजर पर चैट करें और अपनी टीम को 10X बढ़ाएं! 🚀 जय हिन्द, जय भारत!',
+    photoUrl: 'https://images.unsplash.com/photo-1579621970563-ebec7560ff3e?auto=format&fit=crop&w=1000&q=80',
+    linkUrl: 'https://freshmoneyearn.com',
+    linkTitle: 'FRESH MONEY EARN - भारत का नंबर #1 रेफरल और इनकम प्लेटफॉर्म',
+    linkDesc: '₹100, ₹500, ₹1000 प्लान्स के साथ डायरेक्ट रेफरल व 3-लेवल इनकम। तुरंत UPI विड्रॉल।',
+    likes: ['FME1024', 'FME2041', 'FME2042'],
+    createdAt: new Date(Date.now() - 3600000 * 24).toISOString(),
+    comments: [
+      {
+        id: 'c-admin-1',
+        postId: 'post-admin-welcome',
+        authorId: 'fme-user-demo',
+        authorName: 'राहुल शर्मा (Rahul Sharma)',
+        authorFmeId: 'FME1024',
+        authorProfilePic: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=200&q=80',
+        content: 'बहुत ही शानदार कम्युनिटी फीचर सर! अब हम सब साथी सीधे यहीं कनेक्ट होकर टीम बना सकते हैं। 🙏',
+        createdAt: new Date(Date.now() - 3600000 * 20).toISOString(),
+      },
+      {
+        id: 'c-admin-2',
+        postId: 'post-admin-welcome',
+        authorId: 'fme-user-2042',
+        authorName: 'पूजा सिंह (Pooja Singh)',
+        authorFmeId: 'FME2042',
+        authorProfilePic: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=150&q=80',
+        content: 'जय हिन्द सर! मैसेंजर चैट और फोटो शेयरिंग से टीम गाइड करना बहुत आसान हो गया है।',
+        createdAt: new Date(Date.now() - 3600000 * 18).toISOString(),
+      },
+    ],
+  },
+  {
+    id: 'post-rahul-payout',
+    authorId: 'fme-user-demo',
+    authorName: 'राहुल शर्मा (Rahul Sharma)',
+    authorFmeId: 'FME1024',
+    authorProfilePic: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=200&q=80',
+    authorPlan: '500',
+    authorIncomeModel: 'direct',
+    category: 'payout',
+    pinned: false,
+    content: 'आज का दिन बहुत जबरदस्त रहा! FME 500 प्लान से ₹1,460 की कमाई हुई और ₹1,000 तुरंत बैंक अकाउंट में UPI से प्राप्त हो गए। 💸🔥\n\nजो भी साथी डायरेक्ट रेफरल से कमाना चाहते हैं, मेरे लिंक से रजिस्टर करें और मुझे मैसेंजर में इनबॉक्स करें!',
+    photoUrl: 'https://images.unsplash.com/photo-1559526324-4b87b5e36e44?auto=format&fit=crop&w=800&q=80',
+    linkUrl: '#join?ref=FME1024',
+    linkTitle: 'FME1024 - राहुल शर्मा के रेफरल से जॉइन करें',
+    linkDesc: 'डायरेक्ट रेफरल पर हर जॉइनिंग पर ₹365 से ₹765 तक तुरंत कमीशन पाएं।',
+    likes: ['FME_ADMIN', 'FME2041', 'FME2042'],
+    createdAt: new Date(Date.now() - 3600000 * 8).toISOString(),
+    comments: [
+      {
+        id: 'c-rahul-1',
+        postId: 'post-rahul-payout',
+        authorId: 'fme-user-2041',
+        authorName: 'अमित वर्मा (Amit Verma)',
+        authorFmeId: 'FME2041',
+        authorProfilePic: 'https://images.unsplash.com/photo-1570295999919-56ceb5ecca61?auto=format&fit=crop&w=150&q=80',
+        content: 'बधाई हो राहुल भाई! मैंने भी आज 2 लोगों को जॉइन कराया है।',
+        createdAt: new Date(Date.now() - 3600000 * 6).toISOString(),
+      },
+    ],
+  },
+  {
+    id: 'post-pooja-video',
+    authorId: 'fme-user-2042',
+    authorName: 'पूजा सिंह (Pooja Singh)',
+    authorFmeId: 'FME2042',
+    authorProfilePic: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=150&q=80',
+    authorPlan: '500',
+    authorIncomeModel: 'level',
+    category: 'general',
+    pinned: false,
+    content: '🎥 सोशल मीडिया (WhatsApp & Instagram) पर FME रेफरल लिंक कैसे शेयर करें और प्रतिदिन ₹2,000+ कैसे कमाएं? यह गाइड वीडियो पूरा देखें और अपनी टीम में शेयर करें!',
+    videoUrl: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+    likes: ['FME1024', 'FME_ADMIN'],
+    createdAt: new Date(Date.now() - 3600000 * 4).toISOString(),
+    comments: [],
+  },
+];
+
+function getLocalPosts(): SocialPost[] {
+  try {
+    const raw = localStorage.getItem(STORAGE_POSTS);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+    }
+  } catch (e) {}
+  return INITIAL_POSTS;
+}
+
+function saveLocalPosts(posts: SocialPost[]) {
+  try {
+    localStorage.setItem(STORAGE_POSTS, JSON.stringify(posts));
+  } catch (e) {}
+}
+
+export async function getSocialPosts(): Promise<SocialPost[]> {
+  const posts = getLocalPosts();
+  // Sort pinned first, then newest
+  return [...posts].sort((a, b) => {
+    if (a.pinned && !b.pinned) return -1;
+    if (!a.pinned && b.pinned) return 1;
+    return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+  });
+}
+
+export async function createSocialPost(data: {
+  authorId: string;
+  authorName: string;
+  authorFmeId: string;
+  authorProfilePic: string;
+  authorPlan?: PlanType;
+  authorIncomeModel?: IncomeModelType;
+  content: string;
+  photoUrl?: string;
+  videoUrl?: string;
+  linkUrl?: string;
+  linkTitle?: string;
+  linkDesc?: string;
+  category?: 'general' | 'payout' | 'announcement' | 'motivation';
+}): Promise<SocialPost> {
+  const newPost: SocialPost = {
+    ...data,
+    id: `post-${Date.now()}-${Math.random().toString(36).substr(2, 4)}`,
+    likes: [],
+    comments: [],
+    createdAt: new Date().toISOString(),
+    pinned: false,
+  };
+
+  const local = getLocalPosts();
+  local.unshift(newPost);
+  saveLocalPosts(local);
+
+  try {
+    await setDoc(doc(db, 'social_posts', newPost.id), newPost);
+  } catch (e) {}
+
+  return newPost;
+}
+
+export async function toggleLikePost(postId: string, userId: string): Promise<{ liked: boolean; count: number }> {
+  const local = getLocalPosts();
+  const post = local.find((p) => p.id === postId);
+  if (!post) return { liked: false, count: 0 };
+
+  const idx = post.likes.indexOf(userId);
+  let liked = false;
+  if (idx > -1) {
+    post.likes.splice(idx, 1);
+    liked = false;
+  } else {
+    post.likes.push(userId);
+    liked = true;
+  }
+
+  saveLocalPosts(local);
+
+  try {
+    await updateDoc(doc(db, 'social_posts', postId), { likes: post.likes });
+  } catch (e) {}
+
+  return { liked, count: post.likes.length };
+}
+
+export async function addPostComment(
+  postId: string,
+  comment: {
+    authorId: string;
+    authorName: string;
+    authorFmeId: string;
+    authorProfilePic: string;
+    content: string;
+  }
+): Promise<SocialComment> {
+  const newComment: SocialComment = {
+    ...comment,
+    id: `cmt-${Date.now()}-${Math.random().toString(36).substr(2, 4)}`,
+    postId,
+    createdAt: new Date().toISOString(),
+  };
+
+  const local = getLocalPosts();
+  const post = local.find((p) => p.id === postId);
+  if (post) {
+    post.comments.push(newComment);
+    saveLocalPosts(local);
+
+    try {
+      await updateDoc(doc(db, 'social_posts', postId), { comments: post.comments });
+    } catch (e) {}
+  }
+
+  return newComment;
+}
+
+export async function deleteSocialPost(postId: string, userId: string): Promise<boolean> {
+  const local = getLocalPosts();
+  const post = local.find((p) => p.id === postId);
+  if (!post) return false;
+
+  // Author or Admin can delete
+  if (post.authorFmeId !== userId && post.authorId !== userId && userId !== 'FME_ADMIN') {
+    return false;
+  }
+
+  const updated = local.filter((p) => p.id !== postId);
+  saveLocalPosts(updated);
+  return true;
+}
+
+// ==========================================
+// 👥 FACEBOOK-STYLE FRIENDS & NETWORKING
+// ==========================================
+const STORAGE_FRIENDS = 'fme_friends_v2';
+const STORAGE_FRIEND_REQS = 'fme_friend_reqs_v2';
+
+const INITIAL_FRIENDSHIPS: Friendship[] = [
+  { id: 'f-1', user1Id: 'FME1024', user2Id: 'FME_ADMIN', createdAt: '2026-10-15T12:00:00Z' },
+  { id: 'f-2', user1Id: 'FME1024', user2Id: 'FME2041', createdAt: '2026-10-18T10:00:00Z' },
+  { id: 'f-3', user1Id: 'FME1024', user2Id: 'FME2042', createdAt: '2026-10-19T11:00:00Z' },
+];
+
+const INITIAL_FRIEND_REQS: FriendRequest[] = [
+  {
+    id: 'freq-demo-1',
+    fromUserId: 'fme-user-2043',
+    fromUserName: 'विक्रम राठौर (Vikram Rathore)',
+    fromUserFmeId: 'FME2043',
+    fromUserProfilePic: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=150&q=80',
+    toUserId: 'FME1024',
+    toUserName: 'राहुल शर्मा',
+    status: 'pending',
+    createdAt: new Date(Date.now() - 3600000 * 2).toISOString(),
+  },
+];
+
+function getLocalFriendships(): Friendship[] {
+  try {
+    const raw = localStorage.getItem(STORAGE_FRIENDS);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) return parsed;
+    }
+  } catch (e) {}
+  return INITIAL_FRIENDSHIPS;
+}
+
+function saveLocalFriendships(list: Friendship[]) {
+  try {
+    localStorage.setItem(STORAGE_FRIENDS, JSON.stringify(list));
+  } catch (e) {}
+}
+
+function getLocalFriendRequests(): FriendRequest[] {
+  try {
+    const raw = localStorage.getItem(STORAGE_FRIEND_REQS);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) return parsed;
+    }
+  } catch (e) {}
+  return INITIAL_FRIEND_REQS;
+}
+
+function saveLocalFriendRequests(list: FriendRequest[]) {
+  try {
+    localStorage.setItem(STORAGE_FRIEND_REQS, JSON.stringify(list));
+  } catch (e) {}
+}
+
+export async function getFriendRequests(userId: string): Promise<{
+  incoming: FriendRequest[];
+  outgoing: FriendRequest[];
+}> {
+  const reqs = getLocalFriendRequests();
+  const incoming = reqs.filter(
+    (r) => (r.toUserId === userId || r.toUserFmeId === userId) && r.status === 'pending'
+  );
+  const outgoing = reqs.filter(
+    (r) => (r.fromUserId === userId || r.fromUserFmeId === userId) && r.status === 'pending'
+  );
+  return { incoming, outgoing };
+}
+
+export async function sendFriendRequest(
+  fromUser: UserProfile,
+  toUser: UserProfile
+): Promise<FriendRequest> {
+  const reqs = getLocalFriendRequests();
+  const existing = reqs.find(
+    (r) =>
+      ((r.fromUserFmeId === fromUser.userId && r.toUserId === toUser.userId) ||
+        (r.fromUserFmeId === toUser.userId && r.toUserId === fromUser.userId)) &&
+      r.status === 'pending'
+  );
+
+  if (existing) {
+    return existing;
+  }
+
+  const newReq: FriendRequest = {
+    id: `freq-${Date.now()}-${Math.random().toString(36).substr(2, 4)}`,
+    fromUserId: fromUser.id || fromUser.userId,
+    fromUserName: fromUser.name,
+    fromUserFmeId: fromUser.userId,
+    fromUserProfilePic: fromUser.profilePic,
+    toUserId: toUser.userId,
+    toUserName: toUser.name,
+    toUserFmeId: toUser.userId,
+    status: 'pending',
+    createdAt: new Date().toISOString(),
+  };
+
+  reqs.push(newReq);
+  saveLocalFriendRequests(reqs);
+
+  return newReq;
+}
+
+export async function respondToFriendRequest(
+  requestId: string,
+  status: 'accepted' | 'rejected',
+  currentUserId: string
+): Promise<boolean> {
+  const reqs = getLocalFriendRequests();
+  const req = reqs.find((r) => r.id === requestId);
+  if (!req) return false;
+
+  req.status = status;
+  saveLocalFriendRequests(reqs);
+
+  if (status === 'accepted') {
+    const friendships = getLocalFriendships();
+    const alreadyFriends = friendships.some(
+      (f) =>
+        (f.user1Id === req.fromUserFmeId && f.user2Id === currentUserId) ||
+        (f.user1Id === currentUserId && f.user2Id === req.fromUserFmeId)
+    );
+
+    if (!alreadyFriends) {
+      friendships.push({
+        id: `f-${Date.now()}`,
+        user1Id: req.fromUserFmeId,
+        user2Id: currentUserId,
+        createdAt: new Date().toISOString(),
+      });
+      saveLocalFriendships(friendships);
+    }
+  }
+
+  return true;
+}
+
+export async function getUserFriends(userId: string): Promise<UserProfile[]> {
+  const friendships = getLocalFriendships();
+  const users = await getAllUsers();
+
+  const friendIds = friendships
+    .filter((f) => f.user1Id === userId || f.user2Id === userId)
+    .map((f) => (f.user1Id === userId ? f.user2Id : f.user1Id));
+
+  // If user is not Admin, always include Admin in friendly network
+  if (userId !== 'FME_ADMIN' && !friendIds.includes('FME_ADMIN')) {
+    friendIds.push('FME_ADMIN');
+  }
+
+  return users.filter((u) => friendIds.includes(u.userId) || friendIds.includes(u.id));
+}
+
+export async function removeFriend(userId: string, friendId: string): Promise<boolean> {
+  const friendships = getLocalFriendships();
+  const updated = friendships.filter(
+    (f) =>
+      !(
+        (f.user1Id === userId && f.user2Id === friendId) ||
+        (f.user1Id === friendId && f.user2Id === userId)
+      )
+  );
+  saveLocalFriendships(updated);
+  return true;
+}
+
+export async function getMembersDirectory(
+  currentUserId: string,
+  searchQuery: string = ''
+): Promise<{
+  user: UserProfile;
+  friendshipStatus: 'friend' | 'pending_sent' | 'pending_received' | 'none';
+  requestId?: string;
+}[]> {
+  const allUsers = await getAllUsers();
+  const friends = await getUserFriends(currentUserId);
+  const friendIds = new Set(friends.map((f) => f.userId));
+  const { incoming, outgoing } = await getFriendRequests(currentUserId);
+
+  const query = searchQuery.trim().toLowerCase();
+
+  return allUsers
+    .filter((u) => u.userId !== currentUserId)
+    .filter((u) => {
+      if (!query) return true;
+      return (
+        u.name.toLowerCase().includes(query) ||
+        u.userId.toLowerCase().includes(query) ||
+        u.username.toLowerCase().includes(query)
+      );
+    })
+    .map((user) => {
+      let friendshipStatus: 'friend' | 'pending_sent' | 'pending_received' | 'none' = 'none';
+      let requestId: string | undefined;
+
+      if (friendIds.has(user.userId)) {
+        friendshipStatus = 'friend';
+      } else {
+        const outReq = outgoing.find((r) => r.toUserId === user.userId);
+        if (outReq) {
+          friendshipStatus = 'pending_sent';
+          requestId = outReq.id;
+        } else {
+          const inReq = incoming.find((r) => r.fromUserFmeId === user.userId);
+          if (inReq) {
+            friendshipStatus = 'pending_received';
+            requestId = inReq.id;
+          }
+        }
+      }
+
+      return {
+        user,
+        friendshipStatus,
+        requestId,
+      };
+    });
 }
 
 

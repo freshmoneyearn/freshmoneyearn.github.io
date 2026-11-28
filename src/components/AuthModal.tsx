@@ -29,7 +29,7 @@ import {
   Crown,
   Award,
 } from 'lucide-react';
-import { PlanType, UserProfile } from '../types';
+import { PlanType, UserProfile, IncomeModelType } from '../types';
 import { PLANS, OFFICIAL_UPI_ID, OFFICIAL_UPI_NAME } from '../data/plans';
 import {
   registerUser,
@@ -85,6 +85,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   const [sponsorId, setSponsorId] = useState('FME_ADMIN');
   const [sponsorName, setSponsorName] = useState('FME सुपर एडमिन');
   const [plan, setPlan] = useState<PlanType>(initialPlan);
+  const [incomeModel, setIncomeModel] = useState<IncomeModelType>('direct');
   const [profilePic, setProfilePic] = useState(AVATARS[0]);
   const [password, setPassword] = useState('');
   const [utrNumber, setUtrNumber] = useState('');
@@ -250,6 +251,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         upiName,
         sponsorId: sponsorId || 'FME_ADMIN',
         plan,
+        incomeModel,
         profilePic,
         password: password || '123456',
         paymentProof: paymentProofDataUrl || undefined,
@@ -1024,12 +1026,86 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               </form>
             )}
 
-            {/* STEP 2: PLAN SELECT */}
+            {/* STEP 2: INCOME MODEL QUESTION & PLAN SELECTION */}
             {regStep === 2 && (
-              <div className="space-y-3.5 animate-in fade-in">
+              <div className="space-y-4 animate-in fade-in">
+                {/* ❓ Primary Question: Direct Referral Plan vs 3-Level Team Income Plan */}
+                <div className="p-4 rounded-2xl bg-gradient-to-br from-indigo-50/90 via-sky-50/70 to-blue-50/90 dark:from-slate-900 dark:via-blue-950/40 dark:to-slate-900 border-2 border-indigo-200 dark:border-indigo-800 shadow-xs space-y-3">
+                  <div>
+                    <div className="flex items-center gap-1.5 text-xs sm:text-sm font-black text-indigo-900 dark:text-indigo-200">
+                      <Sparkles className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
+                      <span>❓ आप कौन सा इनकम मॉडल चुनना चाहते हैं? (Choose Your Earning Model)</span>
+                    </div>
+                    <p className="text-[11px] text-slate-600 dark:text-slate-300 mt-0.5 leading-snug">
+                      अपनी पसंद का प्लान चुनें — आपके डैशबोर्ड का रेफरल सिस्टम और इनकम फ्लो इसी मॉडल पर तैयार होगा:
+                    </p>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    {/* Option A: Direct Referral Plan */}
+                    <div
+                      onClick={() => setIncomeModel('direct')}
+                      className={`p-3.5 rounded-xl border-2 cursor-pointer transition-all relative ${
+                        incomeModel === 'direct'
+                          ? 'border-emerald-500 bg-emerald-50/90 dark:bg-emerald-950/50 shadow-md ring-2 ring-emerald-300/60 scale-[1.01]'
+                          : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-emerald-300'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between mb-1.5">
+                        <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-emerald-600 text-white flex items-center gap-1 shadow-2xs">
+                          <span>⚡ डायरेक्ट रेफरल</span>
+                        </span>
+                        {incomeModel === 'direct' && <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />}
+                      </div>
+                      <div className="text-sm font-black text-slate-900 dark:text-white">
+                        ⚡ डायरेक्ट रेफरल प्लान (Direct Referral)
+                      </div>
+                      <p className="text-[11px] text-slate-600 dark:text-slate-300 mt-1 leading-snug">
+                        सीधा रेफरल करें और तुरंत भारी पेआउट पाएं (₹65 / ₹365 / ₹765)। सीधा काम, सीधा बैंक UPI पेआउट!
+                      </p>
+                      <div className="mt-2.5 pt-2 border-t border-emerald-200 dark:border-emerald-800/60 flex items-center justify-between text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
+                        <span>वर्तमान प्लान पेआउट:</span>
+                        <span className="font-black text-xs text-emerald-600 dark:text-emerald-400">
+                          ₹{selectedPlanInfo.directCommission} / रेफरल
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Option B: 3-Level Team Income Plan */}
+                    <div
+                      onClick={() => setIncomeModel('level')}
+                      className={`p-3.5 rounded-xl border-2 cursor-pointer transition-all relative ${
+                        incomeModel === 'level'
+                          ? 'border-indigo-500 bg-indigo-50/90 dark:bg-indigo-950/50 shadow-md ring-2 ring-indigo-300/60 scale-[1.01]'
+                          : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-indigo-300'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between mb-1.5">
+                        <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-indigo-600 text-white flex items-center gap-1 shadow-2xs">
+                          <span>🌳 3-लेवल टीम इनकम</span>
+                        </span>
+                        {incomeModel === 'level' && <CheckCircle2 className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />}
+                      </div>
+                      <div className="text-sm font-black text-slate-900 dark:text-white">
+                        🌳 3-लेवल टीम इनकम प्लान (Team Network)
+                      </div>
+                      <p className="text-[11px] text-slate-600 dark:text-slate-300 mt-1 leading-snug">
+                        एक बार टीम बनाएं, Level 1, Level 2 और Level 3 तीनों स्तरों से लगातार 24x7 पैसिव रॉयल्टी कमाई पाएं!
+                      </p>
+                      <div className="mt-2.5 pt-2 border-t border-indigo-200 dark:border-indigo-800/60 flex items-center justify-between text-[10px] font-bold text-indigo-700 dark:text-indigo-300">
+                        <span>3-लेवल पेआउट दर:</span>
+                        <span className="font-black text-[11px] text-indigo-600 dark:text-indigo-400">
+                          L1: ₹{selectedPlanInfo.payoutPerPerson.level1} | L2: ₹{selectedPlanInfo.payoutPerPerson.level2} | L3: ₹{selectedPlanInfo.payoutPerPerson.level3}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Plan Selection Grid */}
                 <div className="text-xs font-black text-slate-900 dark:text-white flex items-center gap-1.5 pb-1 border-b border-slate-100 dark:border-slate-800">
                   <Crown className="w-4 h-4 text-amber-500" />
-                  <span>स्टेप 2: अपना सर्विस प्लान चुनें (Select Plan)</span>
+                  <span>अपना सर्विस प्लान चुनें (Select Joining Plan)</span>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -1066,9 +1142,15 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                           {p.name}
                         </div>
                         <div className="mt-2 pt-2 border-t border-slate-200 dark:border-slate-700 text-[11px] space-y-1">
-                          <div className="font-black text-emerald-600 dark:text-emerald-400">
-                            डायरेक्ट पेआउट: ₹{p.directCommission}
-                          </div>
+                          {incomeModel === 'direct' ? (
+                            <div className="font-black text-emerald-600 dark:text-emerald-400">
+                              ⚡ डायरेक्ट पेआउट: ₹{p.directCommission}
+                            </div>
+                          ) : (
+                            <div className="font-black text-indigo-600 dark:text-indigo-400">
+                              🌳 L1: ₹{p.payoutPerPerson.level1} · L2: ₹{p.payoutPerPerson.level2} · L3: ₹{p.payoutPerPerson.level3}
+                            </div>
+                          )}
                           <div className="text-slate-500 text-[10px]">
                             {p.id === '100'
                               ? 'नॉर्मल मस्त लुक डिजिटल कार्ड'
@@ -1082,9 +1164,16 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   })}
                 </div>
 
-                <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900/60 text-xs text-amber-900 dark:text-amber-200">
-                  ⚡ <strong>{selectedPlanInfo.name} (₹{selectedPlanInfo.price})</strong> चुनने पर आपको प्रत्येक सफल रेफर पर <strong>₹{selectedPlanInfo.directCommission}</strong> सीधा पेआउट मिलेगा।
-                </div>
+                {/* Dynamic Summary based on chosen model & plan */}
+                {incomeModel === 'direct' ? (
+                  <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-xs text-emerald-950 dark:text-emerald-200 leading-snug">
+                    ⚡ <strong>सक्रिय चयन: डायरेक्ट रेफरल प्लान</strong> — {selectedPlanInfo.name} (₹{selectedPlanInfo.price}) में आपको प्रत्येक सफल रेफरल पर <strong>₹{selectedPlanInfo.directCommission}</strong> का सीधा पेआउट मिलेगा। आपका डैशबोर्ड डायरेक्ट रेफरल ट्रैकिंग पर फोकस रहेगा।
+                  </div>
+                ) : (
+                  <div className="p-3 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800 text-xs text-indigo-950 dark:text-indigo-200 leading-snug">
+                    🌳 <strong>सक्रिय चयन: 3-लेवल टीम इनकम प्लान</strong> — {selectedPlanInfo.name} (₹{selectedPlanInfo.price}) में आपकी टीम मेंबर्स से 3 लेवल्स तक पैसिव कमाई (L1: ₹{selectedPlanInfo.payoutPerPerson.level1}, L2: ₹{selectedPlanInfo.payoutPerPerson.level2}, L3: ₹{selectedPlanInfo.payoutPerPerson.level3}) मिलेगी। आपका डैशबोर्ड 3-लेवल टीम ट्री पर फोकस रहेगा।
+                  </div>
+                )}
 
                 <div className="flex items-center gap-2 pt-2">
                   <button

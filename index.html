@@ -22,6 +22,43 @@
             document.documentElement.classList.remove('dark');
           }
         } catch (e) {}
+
+        // Universal GitHub Pages Route & SPA Resolver (Zero Blank Screen Guarantee)
+        try {
+          var isGithub = window.location.hostname.endsWith('github.io');
+          if (isGithub) {
+            // 1. Ensure trailing slash when accessing /docs or directory path so relative ./assets resolve properly
+            var pathname = window.location.pathname;
+            if (pathname.endsWith('/docs')) {
+              window.location.replace(pathname + '/' + window.location.search + window.location.hash);
+              return;
+            }
+
+            // 2. Restore SPA redirect saved by 404.html
+            if (sessionStorage.redirect) {
+              var redirectUrl = sessionStorage.redirect;
+              delete sessionStorage.redirect;
+              if (redirectUrl !== location.href) {
+                try {
+                  var parsed = new URL(redirectUrl);
+                  if (parsed.origin === location.origin) {
+                    history.replaceState(null, '', parsed.pathname + parsed.search + parsed.hash);
+                  }
+                } catch (err) {}
+              }
+            }
+
+            // 3. ONLY if GitHub Pages is serving raw unbuilt root index.html (/src/main.tsx),
+            // forward seamlessly to ./docs/ instead of ever breaking built dist/deployments.
+            window.addEventListener('DOMContentLoaded', function() {
+              var hasUnbuiltEntry = !!document.querySelector('script[src$="main.tsx"]');
+              if (hasUnbuiltEntry && !pathname.includes('/docs')) {
+                var target = pathname.replace(/\/$/, '') + '/docs/' + window.location.search + window.location.hash;
+                window.location.replace(target);
+              }
+            });
+          }
+        } catch (e) {}
       })();
     </script>
   </head>

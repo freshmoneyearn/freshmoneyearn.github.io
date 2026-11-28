@@ -381,10 +381,10 @@ export const PosterArticleSlide: React.FC<PosterArticleSlideProps> = ({ onStartW
           <div className="lg:col-span-7 p-6 sm:p-8 flex flex-col justify-between space-y-6">
             <div className="space-y-5">
               <div>
-                <h4 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white leading-snug">
+                <h4 className="text-xl sm:text-2xl font-black text-slate-950 dark:text-white leading-snug">
                   {currentSlide.articleTitle}
                 </h4>
-                <p className="mt-2 text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed font-medium">
+                <p className="mt-2 text-xs sm:text-sm text-slate-900 dark:text-slate-100 leading-relaxed font-bold">
                   {currentSlide.articleLead}
                 </p>
               </div>
@@ -393,22 +393,22 @@ export const PosterArticleSlide: React.FC<PosterArticleSlideProps> = ({ onStartW
                 {currentSlide.articleSections.map((sec, sIdx) => (
                   <div
                     key={sIdx}
-                    className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-800 space-y-2"
+                    className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/80 border-2 border-slate-200 dark:border-slate-700 space-y-2"
                   >
-                    <div className="font-bold text-xs sm:text-sm text-slate-900 dark:text-white">
+                    <div className="font-black text-xs sm:text-sm text-slate-950 dark:text-white">
                       {sec.title}
                     </div>
-                    <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                    <p className="text-xs text-slate-900 dark:text-slate-200 leading-relaxed font-medium">
                       {sec.description}
                     </p>
                     {sec.points && (
-                      <div className="mt-2 space-y-1 pt-1 border-t border-slate-200/60 dark:border-slate-700/60">
+                      <div className="mt-2 space-y-1 pt-1 border-t border-slate-200 dark:border-slate-700">
                         {sec.points.map((pt, pIdx) => (
                           <div
                             key={pIdx}
-                            className="text-xs font-semibold text-[#2874f0] dark:text-blue-400 flex items-center gap-2"
+                            className="text-xs font-black text-blue-900 dark:text-blue-300 flex items-center gap-2"
                           >
-                            <span className="w-1.5 h-1.5 rounded-full bg-[#2874f0] shrink-0" />
+                            <span className="w-1.5 h-1.5 rounded-full bg-blue-600 shrink-0" />
                             <span>{pt}</span>
                           </div>
                         ))}
@@ -419,16 +419,16 @@ export const PosterArticleSlide: React.FC<PosterArticleSlideProps> = ({ onStartW
               </div>
 
               <div>
-                <div className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-2.5">
+                <div className="text-xs font-black text-slate-950 dark:text-slate-100 uppercase tracking-wider mb-2.5">
                   मुख्य विशेषताएं:
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   {currentSlide.keyBenefits.map((benefit, bIdx) => (
                     <div
                       key={bIdx}
-                      className="flex items-center gap-2 p-2 rounded-xl bg-blue-50/60 dark:bg-blue-950/20 text-xs font-semibold text-slate-800 dark:text-slate-200 border border-blue-200/60 dark:border-blue-900/40"
+                      className="flex items-center gap-2 p-2 rounded-xl bg-blue-50 dark:bg-blue-950/40 text-xs font-bold text-slate-950 dark:text-slate-100 border border-blue-300 dark:border-blue-800"
                     >
-                      <CheckCircle2 className="w-4 h-4 text-[#2874f0] dark:text-blue-400 shrink-0" />
+                      <CheckCircle2 className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0" />
                       <span className="truncate">{benefit}</span>
                     </div>
                   ))}
@@ -436,8 +436,8 @@ export const PosterArticleSlide: React.FC<PosterArticleSlideProps> = ({ onStartW
               </div>
             </div>
 
-            <div className="pt-4 border-t border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-4">
-              <div className="text-xs text-slate-500 text-center sm:text-left">
+            <div className="pt-4 border-t border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-4">
+              <div className="text-xs text-slate-800 dark:text-slate-200 font-bold text-center sm:text-left">
                 सुरक्षित UPI व कार्ड पेमेंट द्वारा तुरंत एक्टिवेशन।
               </div>
 

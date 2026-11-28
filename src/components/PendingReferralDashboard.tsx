@@ -137,11 +137,13 @@ export const PendingReferralDashboard: React.FC<PendingReferralDashboardProps> =
                   सत्यापन प्रक्रिया में (Approval Pending)
                 </span>
                 <span className="text-xs font-bold text-slate-500">
-                  सर्विस प्लान: ₹{user.plan}
+                  {user.incomeModel === 'level' ? '🌳 3-लेवल टीम मॉडल' : '⚡ डायरेक्ट रेफरल मॉडल'} · प्लान: ₹{user.plan}
                 </span>
               </div>
               <h2 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white mt-0.5">
-                आपका रेफ़रल डैशबोर्ड सक्रिय है!
+                {user.incomeModel === 'level'
+                  ? 'आपका 3-लेवल टीम रेफ़रल डैशबोर्ड सक्रिय है!'
+                  : 'आपका डायरेक्ट रेफ़रल डैशबोर्ड सक्रिय है!'}
               </h2>
             </div>
           </div>
@@ -213,7 +215,11 @@ export const PendingReferralDashboard: React.FC<PendingReferralDashboardProps> =
               <Share2 className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-lg font-black tracking-tight">आपका सक्रिय डायरेक्ट रेफ़रल लिंक</h3>
+              <h3 className="text-lg font-black tracking-tight">
+                {user.incomeModel === 'level'
+                  ? 'आपका सक्रिय 3-लेवल टीम रेफ़रल लिंक'
+                  : 'आपका सक्रिय डायरेक्ट रेफ़रल लिंक'}
+              </h3>
               <p className="text-xs text-blue-200">
                 स्पॉन्सर आईडी: <strong className="font-mono text-yellow-300">{user.userId}</strong> (पूरी तरह एक्टिव)
               </p>
@@ -231,7 +237,9 @@ export const PendingReferralDashboard: React.FC<PendingReferralDashboardProps> =
         </div>
 
         <p className="text-xs sm:text-sm text-blue-100 leading-relaxed">
-          इस लिंक से कोई भी सदस्य सीधे FME जॉइन कर सकता है। ₹100 प्लान शेयर करने पर <strong>₹65</strong>, ₹500 पर <strong>₹365</strong> और ₹1000 पर <strong>₹765</strong> सीधा पेआउट मिलेगा।
+          {user.incomeModel === 'level'
+            ? `इस लिंक से कोई भी सदस्य सीधे FME जॉइन कर सकता है। आपके मेंबर्स व उनकी आगे की टीम से 3 लेवल्स (L1: ₹${selectedPlanInfo.payoutPerPerson.level1}, L2: ₹${selectedPlanInfo.payoutPerPerson.level2}, L3: ₹${selectedPlanInfo.payoutPerPerson.level3}) तक लगातार 24x7 पैसिव रॉयल्टी टीम इनकम मिलेगी!`
+            : `इस लिंक से कोई भी सदस्य सीधे FME जॉइन कर सकता है। ₹100 प्लान शेयर करने पर ₹65, ₹500 पर ₹365 और ₹1000 पर ₹765 सीधा इंस्टेंट पेआउट मिलेगा!`}
         </p>
 
         <div className="flex flex-col sm:flex-row gap-2">

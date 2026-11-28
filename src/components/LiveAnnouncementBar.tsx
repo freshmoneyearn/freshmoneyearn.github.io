@@ -201,7 +201,8 @@ export const LiveAnnouncementBar: React.FC<LiveAnnouncementBarProps> = ({
             className="px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 active:scale-95 text-yellow-300 font-black text-[10px] flex items-center gap-1 transition-all cursor-pointer border border-yellow-400/30"
             title={speed === 'very-slow' ? 'वर्तमान: धीमी गति (65s)' : 'वर्तमान: सामान्य गति (45s)'}
           >
-            <span>{speed === 'very-slow' ? '🐢 धीमी गति' : '🚶 सामान्य'}</span>
+            <span className="hidden sm:inline">{speed === 'very-slow' ? '🐢 धीमी गति' : '🚶 सामान्य'}</span>
+            <span className="sm:hidden">{speed === 'very-slow' ? '🐢' : '🚶'}</span>
           </button>
 
           {/* Pause / Play Toggle */}

@@ -290,7 +290,7 @@ export const SocialShareModal: React.FC<SocialShareModalProps> = ({
                 onClick={handleShareFacebook}
                 className="px-2.5 py-1 rounded-lg bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 hover:bg-blue-100 font-bold text-[11px] flex items-center gap-1 cursor-pointer transition-colors"
               >
-                <span>Facebook</span>
+                <span>सोशल मीडिया</span>
               </button>
               <button
                 type="button"

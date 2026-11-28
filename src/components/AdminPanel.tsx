@@ -16,6 +16,7 @@ import {
   ArrowLeft,
   Sparkles,
   Eye,
+  EyeOff,
   GitBranch,
   Phone,
   Mail,
@@ -38,8 +39,26 @@ import {
   Upload,
   Image as ImageIcon,
   Camera,
+  Sliders,
+  Receipt,
+  Calendar,
+  DollarSign,
+  Layers,
+  Activity,
+  History,
+  BookOpen,
 } from 'lucide-react';
-import { UserProfile, WithdrawalRequest, SystemSettings, PlanType, NotificationItem, ChatMessage } from '../types';
+import {
+  UserProfile,
+  WithdrawalRequest,
+  SystemSettings,
+  PlanType,
+  NotificationItem,
+  ChatMessage,
+  Transaction,
+  HomeSliderPhoto,
+  HomePopupSliderConfig,
+} from '../types';
 import { PLANS, OFFICIAL_UPI_ID, OFFICIAL_UPI_NAME, ADMIN_SECRET_CODE } from '../data/plans';
 import {
   getAllUsers,
@@ -59,34 +78,103 @@ import {
   getChatUserList,
   getChatMessages,
   sendChatMessage,
+  getAllTransactions,
+  getUserTransactions,
+  getUserActivityLog,
 } from '../services/fmeService';
 import { useToast } from './Toast';
 import { FmeLogo, FME_LOGO_OPTIONS, getActiveLogoImage, setAdminActiveLogo } from './FmeLogo';
 import { compressImageFile } from '../utils/imageCompressor';
+import { HomePopupSliderModal } from './HomePopupSliderModal';
 
 interface AdminPanelProps {
   onBackToApp: () => void;
   currentUser: UserProfile;
 }
 
+export function formatExactDateTime(isoString?: string): string {
+  if (!isoString) return 'उपलब्ध नहीं';
+  try {
+    const d = new Date(isoString);
+    if (isNaN(d.getTime())) return isoString;
+    return d.toLocaleString('en-IN', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hour12: true,
+    });
+  } catch (e) {
+    return isoString;
+  }
+}
+
+export const PRESET_ADMIN_AVATARS = [
+  { name: 'विकास कुमार (सुपर एडमिन VIP)', url: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=300&q=80' },
+  { name: 'राहुल शर्मा (डेमो यूजर 1)', url: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=300&q=80' },
+  { name: 'अमित वर्मा (लेवल 1)', url: 'https://images.unsplash.com/photo-1570295999919-56ceb5ecca61?auto=format&fit=crop&w=300&q=80' },
+  { name: 'पूजा सिंह (लेवल 1)', url: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=300&q=80' },
+  { name: 'सुरेश पटेल (लेवल 2)', url: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=300&q=80' },
+  { name: 'दीपक कुमार (लेवल 2)', url: 'https://images.unsplash.com/photo-1580489944761-15a19d654956?auto=format&fit=crop&w=300&q=80' },
+];
+
 export const AdminPanel: React.FC<AdminPanelProps> = ({ onBackToApp, currentUser }) => {
   const { showToast } = useToast();
-  // Secret Password Gate (RAINAKSH)
+  // Secret Password Gate (Strict Masked with Eye Toggle)
   const [isAdminUnlocked, setIsAdminUnlocked] = useState<boolean>(() => {
     return sessionStorage.getItem('fme_admin_unlocked') === 'true';
   });
   const [passwordInput, setPasswordInput] = useState('');
+  const [showAdminPassword, setShowAdminPassword] = useState(false);
   const [passwordError, setPasswordError] = useState('');
 
-  // Main Tabs (Includes Brand Logo Manager)
+  // Main Tabs (Includes Passbook, Slider Manager, Brand Logo Studio)
   const [activeTab, setActiveTab] = useState<
-    'users' | 'control' | 'broadcast' | 'chat' | 'withdrawals' | 'whatsapp_page' | 'logo_manager'
+    | 'users'
+    | 'passbook'
+    | 'slider_manager'
+    | 'control'
+    | 'broadcast'
+    | 'chat'
+    | 'withdrawals'
+    | 'whatsapp_page'
+    | 'logo_manager'
   >('users');
   const [users, setUsers] = useState<UserProfile[]>([]);
   const [withdrawals, setWithdrawals] = useState<WithdrawalRequest[]>([]);
+  const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(false);
   const [actionMsg, setActionMsg] = useState('');
+
+  // 📊 Passbook & Referral Audit Ledger State
+  const [passbookSubTab, setPassbookSubTab] = useState<'users_ledger' | 'live_stream'>('users_ledger');
+  const [passbookSearch, setPassbookSearch] = useState('');
+  const [passbookTypeFilter, setPassbookTypeFilter] = useState('all');
+  const [selectedPassbookUser, setSelectedPassbookUser] = useState<UserProfile | null>(null);
+  const [userSpecificTxns, setUserSpecificTxns] = useState<Transaction[]>([]);
+  const [selectedUserDownlineTree, setSelectedUserDownlineTree] = useState<UserProfile | null>(null);
+
+  // 🖼️ 7-Photo Home Slider Manager State
+  const [sliderConfig, setSliderConfig] = useState<HomePopupSliderConfig>({
+    enabled: true,
+    photos: [],
+    autoPlay: true,
+    intervalSeconds: 3.5,
+  });
+  const [sliderSlotUploading, setSliderSlotUploading] = useState<number | null>(null);
+  const [showSliderLivePreview, setShowSliderLivePreview] = useState(false);
+
+  // 🔒 Change Admin Secret Password State
+  const [newAdminPassword, setNewAdminPassword] = useState('');
+  const [confirmAdminPassword, setConfirmAdminPassword] = useState('');
+  const [passwordChangeSuccess, setPasswordChangeSuccess] = useState('');
+
+  // 🔍 Registered User Inspector Modal State
+  const [inspectingUser, setInspectingUser] = useState<UserProfile | null>(null);
+  const [inspectingUserActivities, setInspectingUserActivities] = useState<any[]>([]);
 
   // Brand Logo Studio State
   const [activeLogoSrc, setActiveLogoSrc] = useState<string>(() => getActiveLogoImage());
@@ -187,6 +275,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onBackToApp, currentUser
   // Edit User Modal
   const [editingUser, setEditingUser] = useState<UserProfile | null>(null);
   const [editFields, setEditFields] = useState<Partial<UserProfile>>({});
+  const [editUserUploadingPic, setEditUserUploadingPic] = useState(false);
+  const editUserPicInputRef = useRef<HTMLInputElement>(null);
 
   // Broadcast Center State
   const [broadcastTitle, setBroadcastTitle] = useState('');
@@ -216,6 +306,11 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onBackToApp, currentUser
     setWithdrawals(wList);
     const s = await getSystemSettings();
     setSettings(s);
+    if (s.homeSliderConfig) {
+      setSliderConfig(s.homeSliderConfig);
+    }
+    const allTxns = await getAllTransactions();
+    setTransactions(allTxns);
     const notifs = await getNotifications();
     setSentBroadcasts(notifs.filter((n) => n.targetUserId === 'all'));
     const cUsers = await getChatUserList();
@@ -231,7 +326,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onBackToApp, currentUser
       setPasswordError('');
       showToast('एडमिन पैनल अनलॉक!', 'मास्टर कंट्रोल सेंटर में आपका स्वागत है।', 'success');
     } else {
-      setPasswordError('गलत एडमिन पासवर्ड! कृपया सही गुप्त पासवर्ड (RAINAKSH) दर्ज करें।');
+      setPasswordError('गलत एडमिन पासवर्ड! कृपया सही अधिकृत मास्टर पासवर्ड दर्ज करें।');
       showToast('प्रमाणीकरण विफल', 'गलत एडमिन पासवर्ड!', 'error');
     }
   };
@@ -292,16 +387,163 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onBackToApp, currentUser
     }
   };
 
-  // User Edit Save
+  // Change Admin Secret Password
+  const handleSaveAdminPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newAdminPassword || newAdminPassword.trim().length < 4) {
+      showToast('त्रुटि', 'पासवर्ड कम से कम 4 अक्षरों का होना चाहिए!', 'error');
+      return;
+    }
+    if (newAdminPassword !== confirmAdminPassword) {
+      showToast('त्रुटि', 'दोनों पासवर्ड मेल नहीं खाते!', 'error');
+      return;
+    }
+    setLoading(true);
+    const ok = await updateSystemSettings({ adminSecretPassword: newAdminPassword.trim() });
+    if (ok) {
+      setSettings((prev) => ({ ...prev, adminSecretPassword: newAdminPassword.trim() }));
+      setPasswordChangeSuccess('गुप्त एडमिन पासवर्ड सफलतापूर्वक अपडेट हो गया है! अब केवल नया पासवर्ड ही काम करेगा।');
+      showToast('पासवर्ड बदला गया! ✓', 'नया एडमिन पासवर्ड सुरक्षित कर दिया गया है।', 'success');
+      setNewAdminPassword('');
+      setConfirmAdminPassword('');
+      setTimeout(() => setPasswordChangeSuccess(''), 5000);
+    } else {
+      showToast('त्रुटि', 'पासवर्ड अपडेट करने में समस्या आई।', 'error');
+    }
+    setLoading(false);
+  };
+
+  // Open Full User Profile Editor
+  const handleOpenEditUser = (user: UserProfile) => {
+    setEditingUser(user);
+    setEditFields({
+      userId: user.userId,
+      name: user.name,
+      username: user.username,
+      password: user.password || '123456',
+      whatsapp: user.whatsapp,
+      telegram: user.telegram || '',
+      email: user.email,
+      upiId: user.upiId,
+      upiName: user.upiName || user.name,
+      plan: user.plan,
+      planStatus: user.planStatus,
+      incomeModel: user.incomeModel || 'level',
+      role: user.role,
+      profilePic: user.profilePic || '',
+      avatarFrame: user.avatarFrame || 'none',
+      walletBalance: user.walletBalance,
+      totalEarned: user.totalEarned,
+      totalWithdrawn: user.totalWithdrawn,
+      directReferralCount: user.directReferralCount || 0,
+      directReferralIncome: user.directReferralIncome || 0,
+    });
+  };
+
+  // Save User Edit (Updates Firestore and local session)
   const handleSaveUserEdit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingUser) return;
+    setLoading(true);
     const ok = await adminUpdateUser(editingUser.userId, editFields);
     if (ok) {
-      showToast('यूज़र डेटा अपडेट हुआ!', `यूज़र ${editingUser.userId} का विवरण बदल दिया गया।`, 'success');
+      showToast('यूज़र प्रोफाइल अपडेट सफल! ✓', `यूज़र ${editingUser.userId} (${editFields.name}) की फोटो व संपूर्ण प्रोफाइल विवरण सेव हो गया।`, 'success');
       setEditingUser(null);
       await loadData();
+    } else {
+      showToast('त्रुटि', 'यूज़र प्रोफाइल अपडेट नहीं हो सका।', 'error');
     }
+    setLoading(false);
+  };
+
+  // Open User Passbook Modal
+  const handleOpenUserPassbook = async (user: UserProfile) => {
+    setSelectedPassbookUser(user);
+    const txns = await getUserTransactions(user.userId);
+    setUserSpecificTxns(txns);
+  };
+
+  // Open User Downline Tree Modal
+  const handleOpenUserDownlineTree = (user: UserProfile) => {
+    setSelectedUserDownlineTree(user);
+  };
+
+  // Open Registered User Inspector Modal (Form Review & Verification)
+  const handleOpenInspector = async (user: UserProfile) => {
+    setInspectingUser(user);
+    const acts = await getUserActivityLog(user.userId);
+    setInspectingUserActivities(acts);
+  };
+
+  // 7-Photo Home Slider Handlers
+  const handleUploadSliderPhoto = async (index: number, file: File) => {
+    setSliderSlotUploading(index);
+    try {
+      const result = await compressImageFile(file, 900, 0.85);
+      const updatedPhotos = [...(sliderConfig.photos || [])];
+      const existingIdx = updatedPhotos.findIndex((p) => p.index === index);
+      const newPhotoItem: HomeSliderPhoto = {
+        id: `slide-${index}`,
+        index,
+        url: result.dataUrl,
+        title: existingIdx >= 0 ? updatedPhotos[existingIdx].title : `FME स्पेशल ऑफर बैनर ${index}`,
+        linkUrl: existingIdx >= 0 ? updatedPhotos[existingIdx].linkUrl : '#plans',
+        active: true,
+      };
+
+      if (existingIdx >= 0) {
+        updatedPhotos[existingIdx] = newPhotoItem;
+      } else {
+        updatedPhotos.push(newPhotoItem);
+      }
+
+      const newConfig: HomePopupSliderConfig = {
+        ...sliderConfig,
+        photos: updatedPhotos,
+      };
+      setSliderConfig(newConfig);
+      await updateSystemSettings({ homeSliderConfig: newConfig });
+      showToast('फोटो अपलोड सफल!', `स्लॉट ${index} में फोटो सेट हो गई और होम पेज पॉपअप में सक्रिय हो गई।`, 'success');
+    } catch (err: any) {
+      showToast('अपलोड विफल', err?.message || 'फोटो प्रोसेस नहीं हो सकी।', 'error');
+    } finally {
+      setSliderSlotUploading(null);
+    }
+  };
+
+  const handleUpdateSliderPhotoField = (index: number, updates: Partial<HomeSliderPhoto>) => {
+    const updatedPhotos = [...(sliderConfig.photos || [])];
+    const existingIdx = updatedPhotos.findIndex((p) => p.index === index);
+    if (existingIdx >= 0) {
+      updatedPhotos[existingIdx] = { ...updatedPhotos[existingIdx], ...updates };
+    } else {
+      updatedPhotos.push({
+        id: `slide-${index}`,
+        index,
+        url: updates.url || '',
+        title: updates.title || `स्लॉट ${index}`,
+        linkUrl: updates.linkUrl || '#plans',
+        active: updates.active !== undefined ? updates.active : true,
+      });
+    }
+    setSliderConfig({ ...sliderConfig, photos: updatedPhotos });
+  };
+
+  const handleDeleteSliderPhoto = (index: number) => {
+    const filtered = (sliderConfig.photos || []).filter((p) => p.index !== index);
+    const newConfig = { ...sliderConfig, photos: filtered };
+    setSliderConfig(newConfig);
+    updateSystemSettings({ homeSliderConfig: newConfig });
+    showToast('फोटो हटाई गई', `स्लॉट ${index} की फोटो हटा दी गई।`, 'info');
+  };
+
+  const handleSaveSliderConfig = async () => {
+    setLoading(true);
+    const ok = await updateSystemSettings({ homeSliderConfig: sliderConfig });
+    if (ok) {
+      showToast('7 फोटो स्लाइडर सेव हुआ! ✓', 'होम पेज पॉपअप स्लाइडर सेटिंग सफलतापूर्वक लागू हो गई है।', 'success');
+    }
+    setLoading(false);
   };
 
   // User Delete
@@ -384,15 +626,22 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onBackToApp, currentUser
               </label>
               <div className="relative">
                 <input
-                  type="password"
+                  type={showAdminPassword ? 'text' : 'password'}
                   required
                   autoFocus
                   value={passwordInput}
                   onChange={(e) => setPasswordInput(e.target.value)}
                   placeholder="एडमिन पासवर्ड दर्ज करें..."
-                  className="w-full px-4 py-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-mono text-sm focus:ring-2 focus:ring-[#2874f0] focus:outline-hidden"
+                  className="w-full pl-4 pr-11 py-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-mono text-sm focus:ring-2 focus:ring-[#2874f0] focus:outline-hidden"
                 />
-                <KeyRound className="w-4 h-4 text-slate-400 absolute right-3.5 top-3.5" />
+                <button
+                  type="button"
+                  onClick={() => setShowAdminPassword(!showAdminPassword)}
+                  className="absolute right-3 top-3 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-0.5 cursor-pointer"
+                  title={showAdminPassword ? 'पासवर्ड छुपाएं' : 'पासवर्ड देखें'}
+                >
+                  {showAdminPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
               </div>
               {passwordError && (
                 <div className="text-xs text-red-600 font-bold mt-1.5 flex items-center gap-1">
@@ -429,22 +678,23 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onBackToApp, currentUser
   }
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+    <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-5 sm:py-8 space-y-6">
       {/* Top Banner & Navigation Header */}
-      <div className="p-6 rounded-3xl bg-gradient-to-r from-slate-900 via-indigo-950 to-[#2874f0] text-white shadow-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-4 border border-indigo-700/40">
-        <div className="flex items-center gap-4">
+      <div className="p-4 sm:p-6 rounded-3xl bg-gradient-to-r from-slate-900 via-indigo-950 to-[#2874f0] text-white shadow-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-4 border border-indigo-700/40">
+        <div className="flex items-center gap-3 sm:gap-4">
           <FmeLogo variant="icon" size="md" withGlow={true} />
           <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-xl sm:text-2xl font-black tracking-tight">
+            <div className="flex items-center gap-2 flex-wrap">
+              <h1 className="text-lg sm:text-2xl font-black tracking-tight">
                 FME मास्टर एडमिन पैनल (Control Hub)
               </h1>
-              <span className="px-2 py-0.5 rounded-full bg-yellow-400 text-slate-950 text-[10px] font-black uppercase">
-                RAINAKSH
+              <span className="px-2.5 py-0.5 rounded-full bg-emerald-400 text-slate-950 text-[10px] font-black uppercase flex items-center gap-1 shadow-xs">
+                <ShieldCheck className="w-3 h-3" />
+                <span>अधिकृत एडमिन</span>
               </span>
             </div>
-            <p className="text-xs text-blue-100">
-              स्वागत है विकास कुमार! सम्पूर्ण वेबसाइट, यूज़र्स, पेमेंट्स, ब्रॉडकास्ट व चैट का पूर्ण नियंत्रण।
+            <p className="text-xs text-blue-100 mt-0.5">
+              स्वागत है विकास कुमार! सम्पूर्ण वेबसाइट, यूज़र्स, पासबुक हिसाब-किताब, पेमेंट्स, ब्रॉडकास्ट व चैट का पूर्ण नियंत्रण।
             </p>
           </div>
         </div>
@@ -484,6 +734,32 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onBackToApp, currentUser
         >
           <Users className="w-4 h-4" />
           <span>यूज़र्स & वेरिफिकेशन ({users.length})</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab('passbook')}
+          className={`py-2.5 px-4 rounded-2xl text-xs font-black flex items-center gap-2 cursor-pointer transition-all shrink-0 ${
+            activeTab === 'passbook'
+              ? 'bg-gradient-to-r from-emerald-600 to-teal-700 text-white shadow-md ring-2 ring-emerald-400'
+              : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-800 hover:bg-slate-50'
+          }`}
+        >
+          <Receipt className="w-4 h-4 text-emerald-400" />
+          <span>📊 रेफरल पासबुक & हिसाब-किताब</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab('slider_manager')}
+          className={`py-2.5 px-4 rounded-2xl text-xs font-black flex items-center gap-2 cursor-pointer transition-all shrink-0 ${
+            activeTab === 'slider_manager'
+              ? 'bg-gradient-to-r from-amber-500 to-orange-600 text-white shadow-md ring-2 ring-amber-400'
+              : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-800 hover:bg-slate-50'
+          }`}
+        >
+          <Sliders className="w-4 h-4 text-amber-400" />
+          <span>🖼️ 7 फोटो पॉपअप स्लाइडर</span>
         </button>
 
         <button
@@ -570,6 +846,73 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onBackToApp, currentUser
       {/* ======================================================== */}
       {activeTab === 'users' && (
         <div className="space-y-4">
+          {/* 🌟 SUPER ADMIN & DEMO USER PROFILES SPOTLIGHT (DIRECT 1-CLICK EDIT) */}
+          <div className="p-4 sm:p-5 rounded-3xl bg-linear-to-r from-purple-950 via-indigo-950 to-slate-900 text-white border border-purple-500/40 shadow-xl space-y-3">
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 border-b border-purple-800/50 pb-2.5">
+              <div className="flex items-center gap-2">
+                <Crown className="w-5 h-5 text-yellow-400" />
+                <h3 className="text-sm sm:text-base font-black text-white">
+                  सुपर एडमिन एवं डेमो यूज़र्स प्रोफाइल कंट्रोल (Spotlight)
+                </h3>
+              </div>
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-yellow-400 text-slate-950">
+                1-क्लिक फोटो व संपूर्ण विवरण एडिट
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+              {users
+                .filter(
+                  (u) =>
+                    u.role === 'admin' ||
+                    ['FME_ADMIN', 'FME1024', 'FME2041', 'FME2042', 'FME3091', 'FME3092'].includes(u.userId)
+                )
+                .map((u) => (
+                  <div
+                    key={u.userId}
+                    className="p-3 rounded-2xl bg-white/10 hover:bg-white/15 border border-white/10 transition-all flex items-center justify-between gap-2"
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div className="relative shrink-0">
+                        <img
+                          src={
+                            u.profilePic ||
+                            'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=100&q=80'
+                          }
+                          alt={u.name}
+                          className="w-10 h-10 rounded-full object-cover border-2 border-yellow-400 shadow-xs"
+                        />
+                        {u.role === 'admin' && (
+                          <span className="absolute -bottom-1 -right-1 px-1 bg-purple-700 text-white text-[8px] font-black rounded-full">
+                            ADMIN
+                          </span>
+                        )}
+                      </div>
+                      <div className="min-w-0">
+                        <div className="font-black text-xs text-white truncate">{u.name}</div>
+                        <div className="text-[10px] font-mono text-yellow-300 font-bold">
+                          {u.userId} · ₹{u.plan}
+                        </div>
+                        <div className="text-[10px] text-emerald-300 font-bold">
+                          बैलेंस: ₹{u.walletBalance.toLocaleString('en-IN')}
+                        </div>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => handleOpenEditUser(u)}
+                      className="px-2.5 py-1.5 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-slate-950 text-[11px] font-black shrink-0 cursor-pointer shadow-xs active:scale-95 transition-all flex items-center gap-1"
+                      title="प्रोफाइल व फोटो एडिट करें"
+                    >
+                      <Edit className="w-3.5 h-3.5" />
+                      <span>एडिट</span>
+                    </button>
+                  </div>
+                ))}
+            </div>
+          </div>
+
           {/* Search Bar */}
           <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
             <div className="relative flex-1">
@@ -631,9 +974,20 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onBackToApp, currentUser
 
                         <td className="p-3.5">
                           <div className="space-y-1">
-                            <span className="font-black font-mono text-slate-900 dark:text-white">
-                              ₹{u.plan} प्लान
-                            </span>
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <span className="font-black font-mono text-slate-900 dark:text-white">
+                                ₹{u.plan} प्लान
+                              </span>
+                              <span
+                                className={`text-[9px] font-black px-1.5 py-0.5 rounded-full ${
+                                  u.incomeModel === 'level'
+                                    ? 'bg-indigo-100 text-indigo-800 dark:bg-indigo-950 dark:text-indigo-300'
+                                    : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
+                                }`}
+                              >
+                                {u.incomeModel === 'level' ? '🌳 3-लेवल' : '⚡ डायरेक्ट'}
+                              </span>
+                            </div>
                             <div>
                               {u.planStatus === 'active' ? (
                                 <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
@@ -725,17 +1079,39 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onBackToApp, currentUser
 
                           <button
                             type="button"
-                            onClick={() => setSelectedUserForDetails(u)}
-                            className="px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 font-bold text-xs cursor-pointer inline-flex items-center gap-1"
+                            onClick={() => handleOpenInspector(u)}
+                            className="px-2 py-1.5 rounded-lg border border-emerald-300 dark:border-emerald-700 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 font-bold text-xs cursor-pointer inline-flex items-center gap-1"
+                            title="रिव्यू व सत्यापन"
                           >
                             <FileText className="w-3 h-3" />
-                            <span>फॉर्म</span>
+                            <span>रिव्यू</span>
                           </button>
 
                           <button
                             type="button"
-                            onClick={() => setSelectedUserForDownline(u)}
-                            className="px-2 py-1.5 rounded-lg border border-indigo-300 dark:border-indigo-700 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-50 font-bold text-xs cursor-pointer inline-flex items-center gap-1"
+                            onClick={() => handleOpenEditUser(u)}
+                            className="px-2 py-1.5 rounded-lg border border-amber-300 dark:border-amber-700 text-amber-700 dark:text-amber-300 hover:bg-amber-50 dark:hover:bg-amber-950/40 font-bold text-xs cursor-pointer inline-flex items-center gap-1"
+                            title="प्रोफाइल व फोटो एडिट"
+                          >
+                            <Edit className="w-3 h-3" />
+                            <span>एडिट</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => handleOpenUserPassbook(u)}
+                            className="px-2 py-1.5 rounded-lg border border-blue-300 dark:border-blue-700 text-blue-700 dark:text-blue-300 hover:bg-blue-50 dark:hover:bg-blue-950/40 font-bold text-xs cursor-pointer inline-flex items-center gap-1"
+                            title="पासबुक लेज़र"
+                          >
+                            <Receipt className="w-3 h-3" />
+                            <span>पासबुक</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => handleOpenUserDownlineTree(u)}
+                            className="px-2 py-1.5 rounded-lg border border-indigo-300 dark:border-indigo-700 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 font-bold text-xs cursor-pointer inline-flex items-center gap-1"
+                            title="डाउनलाइन टीम"
                           >
                             <GitBranch className="w-3 h-3" />
                             <span>टीम</span>
@@ -747,6 +1123,592 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onBackToApp, currentUser
                 </tbody>
               </table>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* ======================================================== */}
+      {/* 📊 REFERRAL AUDIT PASSBOOK & COMMISSION REAL-TIME LEDGER */}
+      {/* ======================================================== */}
+      {activeTab === 'passbook' && (
+        <div className="space-y-6">
+          {/* Top 4 Real-time KPI Cards */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+            <div className="p-4 sm:p-5 rounded-2xl sm:rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs">
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-[11px] sm:text-xs font-bold text-slate-500">कुल पंजीकृत सदस्य</span>
+                <Users className="w-4 h-4 text-[#2874f0]" />
+              </div>
+              <div className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white font-mono">
+                {users.length}
+              </div>
+              <div className="text-[10px] text-slate-500 mt-1">
+                सक्रिय: {users.filter((u) => u.planStatus === 'active').length} | पेंडिंग: {users.filter((u) => u.planStatus === 'pending').length}
+              </div>
+            </div>
+
+            <div className="p-4 sm:p-5 rounded-2xl sm:rounded-3xl bg-white dark:bg-slate-900 border border-emerald-200 dark:border-emerald-900/40 shadow-xs">
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-[11px] sm:text-xs font-bold text-emerald-700 dark:text-emerald-400">कुल वास्तविक कमीशन</span>
+                <TrendingUp className="w-4 h-4 text-emerald-600" />
+              </div>
+              <div className="text-xl sm:text-2xl font-black text-emerald-600 font-mono">
+                ₹{users.reduce((acc, u) => acc + (u.totalEarned || 0), 0).toLocaleString('en-IN')}
+              </div>
+              <div className="text-[10px] text-emerald-600/80 mt-1">
+                केवल अप्रूव्ड व सक्रिय सदस्यों का कमीशन
+              </div>
+            </div>
+
+            <div className="p-4 sm:p-5 rounded-2xl sm:rounded-3xl bg-white dark:bg-slate-900 border border-blue-200 dark:border-blue-900/40 shadow-xs">
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-[11px] sm:text-xs font-bold text-blue-700 dark:text-blue-400">कुल पेड विथड्रॉल</span>
+                <ArrowDownToLine className="w-4 h-4 text-blue-600" />
+              </div>
+              <div className="text-xl sm:text-2xl font-black text-blue-600 font-mono">
+                ₹{withdrawals.filter((w) => w.status === 'approved').reduce((acc, w) => acc + w.amount, 0).toLocaleString('en-IN')}
+              </div>
+              <div className="text-[10px] text-blue-600/80 mt-1">
+                सफलतापूर्वक ट्रांसफर किए गए पेआउट्स
+              </div>
+            </div>
+
+            <div className="p-4 sm:p-5 rounded-2xl sm:rounded-3xl bg-gradient-to-br from-amber-50 to-amber-100/50 dark:from-amber-950/30 dark:to-slate-900 border border-amber-300 dark:border-amber-700 shadow-xs">
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-[11px] sm:text-xs font-black text-amber-800 dark:text-amber-300">शुद्ध देय राशि (Net Payable)</span>
+                <DollarSign className="w-4 h-4 text-amber-600" />
+              </div>
+              <div className="text-xl sm:text-2xl font-black text-amber-700 dark:text-amber-400 font-mono">
+                ₹{users.reduce((acc, u) => acc + (u.walletBalance || 0), 0).toLocaleString('en-IN')}
+              </div>
+              <div className="text-[10px] font-bold text-amber-700/90 mt-1">
+                सभी यूज़र्स के वॉलेट में मौजूद बकाया देनदारी
+              </div>
+            </div>
+          </div>
+
+          {/* Sub-tab Navigation */}
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs">
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setPassbookSubTab('users_ledger')}
+                className={`flex-1 sm:flex-none px-4 py-2 rounded-xl text-xs font-bold cursor-pointer transition-all ${
+                  passbookSubTab === 'users_ledger'
+                    ? 'bg-[#2874f0] text-white shadow-md'
+                    : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200'
+                }`}
+              >
+                1. यूज़र-वाइज़ रेफरल व पेबल लेज़र
+              </button>
+              <button
+                type="button"
+                onClick={() => setPassbookSubTab('live_stream')}
+                className={`flex-1 sm:flex-none px-4 py-2 rounded-xl text-xs font-bold cursor-pointer transition-all ${
+                  passbookSubTab === 'live_stream'
+                    ? 'bg-[#2874f0] text-white shadow-md'
+                    : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200'
+                }`}
+              >
+                2. मास्टर लाइव पासबुक स्ट्रीम ({transactions.length})
+              </button>
+            </div>
+
+            {/* Search Box */}
+            <div className="relative w-full sm:w-72">
+              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                placeholder="यूज़र ID, नाम या स्पॉन्सर खोजें..."
+                value={passbookSearch}
+                onChange={(e) => setPassbookSearch(e.target.value)}
+                className="w-full pl-9 pr-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-800 dark:text-slate-200"
+              />
+            </div>
+          </div>
+
+          {/* Sub-tab 1: Users Referral & Payable Ledger */}
+          {passbookSubTab === 'users_ledger' && (
+            <div className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+              <div className="p-4 sm:p-5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                <div>
+                  <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
+                    <BookOpen className="w-4 h-4 sm:w-5 sm:h-5 text-[#2874f0]" />
+                    <span>रेफरल हिसाब-किताब एवं देय पासबुक (Real-Time Joining & Payable Ledger)</span>
+                  </h3>
+                  <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5">
+                    प्रत्येक यूज़र की सटीक जॉइनिंग दिनांक-समय, स्पॉन्सर, टीम साइज, जनरेट कमीशन व देनदारी
+                  </p>
+                </div>
+              </div>
+
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs min-w-[760px]">
+                  <thead className="bg-slate-50 dark:bg-slate-800/60 text-slate-600 dark:text-slate-400 font-bold border-b border-slate-200 dark:border-slate-800">
+                    <tr>
+                      <th className="p-3">यूज़र विवरण</th>
+                      <th className="p-3">स्पॉन्सर (किसे रेफर किया)</th>
+                      <th className="p-3">जॉइनिंग दिनांक व समय</th>
+                      <th className="p-3 text-center">डायरेक्ट टीम (सक्रिय / कुल)</th>
+                      <th className="p-3 text-right">कुल कमीशन जनरेट</th>
+                      <th className="p-3 text-right">निकाला गया (Paid)</th>
+                      <th className="p-3 text-right">शुद्ध देय राशि (Net Payable)</th>
+                      <th className="p-3 text-center">एक्शन</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                    {users
+                      .filter((u) => {
+                        const q = passbookSearch.toLowerCase();
+                        return (
+                          u.name.toLowerCase().includes(q) ||
+                          u.userId.toLowerCase().includes(q) ||
+                          (u.sponsorId || '').toLowerCase().includes(q) ||
+                          (u.upiId || '').toLowerCase().includes(q)
+                        );
+                      })
+                      .map((u) => {
+                        const directTotal = users.filter((x) => x.sponsorId === u.userId).length;
+                        const directActive = users.filter((x) => x.sponsorId === u.userId && x.planStatus === 'active').length;
+                        return (
+                          <tr key={u.userId} className="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+                            <td className="p-3">
+                              <div className="flex items-center gap-2">
+                                <div className="w-8 h-8 rounded-full overflow-hidden bg-slate-200 dark:bg-slate-800 shrink-0">
+                                  {u.profilePic ? (
+                                    <img src={u.profilePic} alt={u.name} className="w-full h-full object-cover" />
+                                  ) : (
+                                    <div className="w-full h-full flex items-center justify-center font-bold text-xs text-slate-500">
+                                      {u.name.charAt(0)}
+                                    </div>
+                                  )}
+                                </div>
+                                <div>
+                                  <div className="font-bold text-slate-900 dark:text-white flex items-center gap-1">
+                                    <span>{u.name}</span>
+                                    {u.role === 'admin' && (
+                                      <span className="text-[9px] px-1.5 py-0.2 rounded bg-amber-100 text-amber-800 font-bold">एडमिन</span>
+                                    )}
+                                  </div>
+                                  <div className="font-mono text-[11px] text-slate-500">
+                                    {u.userId} · ₹{u.plan}
+                                  </div>
+                                </div>
+                              </div>
+                            </td>
+                            <td className="p-3">
+                              <div className="font-mono font-bold text-slate-700 dark:text-slate-300">
+                                {u.sponsorId || 'FME_ADMIN'}
+                              </div>
+                              <div className="text-[10px] text-slate-400">
+                                {u.sponsorId ? (users.find((s) => s.userId === u.sponsorId)?.name || 'सीधा स्पॉन्सर') : 'मुख्य कंपनी'}
+                              </div>
+                            </td>
+                            <td className="p-3">
+                              <div className="text-[11px] font-mono text-slate-800 dark:text-slate-200 flex items-center gap-1">
+                                <Calendar className="w-3 h-3 text-slate-400" />
+                                <span>{formatExactDateTime(u.createdAt)}</span>
+                              </div>
+                            </td>
+                            <td className="p-3 text-center">
+                              <span className="font-mono font-black text-emerald-600">
+                                {directActive}
+                              </span>
+                              <span className="text-slate-400 text-[11px]"> / {directTotal} सदस्य</span>
+                            </td>
+                            <td className="p-3 text-right">
+                              <span className="font-mono font-bold text-emerald-600">
+                                ₹{(u.totalEarned || 0).toLocaleString('en-IN')}
+                              </span>
+                            </td>
+                            <td className="p-3 text-right">
+                              <span className="font-mono text-slate-600 dark:text-slate-400">
+                                ₹{(u.totalWithdrawn || 0).toLocaleString('en-IN')}
+                              </span>
+                            </td>
+                            <td className="p-3 text-right">
+                              <span className="font-mono font-black text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40 px-2.5 py-1 rounded-lg border border-amber-200 dark:border-amber-800/60 inline-block">
+                                ₹{(u.walletBalance || 0).toLocaleString('en-IN')}
+                              </span>
+                            </td>
+                            <td className="p-3 text-center">
+                              <div className="inline-flex items-center gap-1">
+                                <button
+                                  type="button"
+                                  onClick={() => handleOpenUserPassbook(u)}
+                                  className="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold text-[11px] cursor-pointer shadow-xs inline-flex items-center gap-1"
+                                >
+                                  <Receipt className="w-3 h-3" />
+                                  <span>पासबुक</span>
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleOpenUserDownlineTree(u)}
+                                  className="px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 font-bold text-[11px] cursor-pointer inline-flex items-center gap-1"
+                                >
+                                  <GitBranch className="w-3 h-3" />
+                                  <span>टीम</span>
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          {/* Sub-tab 2: Master Live Passbook Stream */}
+          {passbookSubTab === 'live_stream' && (
+            <div className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden space-y-4 p-4 sm:p-5">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
+                <div>
+                  <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
+                    <History className="w-4 h-4 sm:w-5 sm:h-5 text-emerald-600" />
+                    <span>मास्टर रियल-टाइम पासबुक स्ट्रीम (Live Transaction & Referral Feed)</span>
+                  </h3>
+                  <p className="text-[11px] text-slate-500">
+                    हर एक लेन-देन, कमीशन क्रेडिट, व पेआउट का लाइव रिकॉर्ड सेकंड-दर-सेकंड समय के साथ
+                  </p>
+                </div>
+
+                {/* Filter selector */}
+                <div className="flex items-center gap-2">
+                  <select
+                    value={passbookTypeFilter}
+                    onChange={(e) => setPassbookTypeFilter(e.target.value)}
+                    className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-bold"
+                  >
+                    <option value="all">सभी प्रकार (All Types)</option>
+                    <option value="commission">रेफरल कमीशन (+)</option>
+                    <option value="withdrawal">विथड्रॉल पेआउट (-)</option>
+                    <option value="reward">रिवार्ड / बोनस (+)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs min-w-[700px]">
+                  <thead className="bg-slate-50 dark:bg-slate-800/60 text-slate-600 dark:text-slate-400 font-bold border-b border-slate-200 dark:border-slate-800">
+                    <tr>
+                      <th className="p-3">दिनांक व सटीक समय</th>
+                      <th className="p-3">यूज़र विवरण</th>
+                      <th className="p-3">प्रकार</th>
+                      <th className="p-3 text-right">राशि (₹)</th>
+                      <th className="p-3">विवरण / स्रोत (किसे रेफर किया)</th>
+                      <th className="p-3 text-center">स्थिति</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                    {transactions
+                      .filter((t) => {
+                        if (passbookTypeFilter === 'commission') {
+                          if (!t.type.startsWith('commission')) return false;
+                        } else if (passbookTypeFilter === 'withdrawal') {
+                          if (t.type !== 'withdrawal') return false;
+                        } else if (passbookTypeFilter === 'reward') {
+                          if (t.type !== 'bonus') return false;
+                        }
+                        const q = passbookSearch.toLowerCase();
+                        if (!q) return true;
+                        return (
+                          t.userId.toLowerCase().includes(q) ||
+                          t.description.toLowerCase().includes(q) ||
+                          t.id.toLowerCase().includes(q)
+                        );
+                      })
+                      .map((t) => {
+                        const targetUser = users.find((u) => u.userId === t.userId);
+                        const isCredit = t.amount > 0 && t.type !== 'withdrawal';
+                        return (
+                          <tr key={t.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+                            <td className="p-3 font-mono text-[11px] text-slate-600 dark:text-slate-400 whitespace-nowrap">
+                              {formatExactDateTime(t.createdAt)}
+                            </td>
+                            <td className="p-3">
+                              <div className="font-bold text-slate-900 dark:text-white">
+                                {targetUser?.name || t.userId}
+                              </div>
+                              <div className="font-mono text-[10px] text-slate-500">{t.userId}</div>
+                            </td>
+                            <td className="p-3">
+                              <span
+                                className={`px-2 py-0.5 rounded-md text-[10px] font-bold ${
+                                  t.type.startsWith('commission')
+                                    ? 'bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300'
+                                    : t.type === 'withdrawal'
+                                    ? 'bg-blue-100 dark:bg-blue-950 text-blue-800 dark:text-blue-300'
+                                    : 'bg-purple-100 dark:bg-purple-950 text-purple-800 dark:text-purple-300'
+                                }`}
+                              >
+                                {t.type.startsWith('commission')
+                                  ? 'रेफरल कमीशन'
+                                  : t.type === 'withdrawal'
+                                  ? 'विथड्रॉल'
+                                  : t.type === 'bonus'
+                                  ? 'रिवार्ड / बोनस'
+                                  : 'प्लान / ट्रांजेक्शन'}
+                              </span>
+                            </td>
+                            <td className="p-3 text-right">
+                              <span
+                                className={`font-mono font-black text-xs ${
+                                  isCredit ? 'text-emerald-600' : 'text-red-600'
+                                }`}
+                              >
+                                {isCredit ? '+' : '-'} ₹{Math.abs(t.amount).toLocaleString('en-IN')}
+                              </span>
+                            </td>
+                            <td className="p-3 text-slate-700 dark:text-slate-300 text-[11px]">
+                              {t.description}
+                            </td>
+                            <td className="p-3 text-center">
+                              <span
+                                className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                                  t.status === 'completed'
+                                    ? 'bg-emerald-100 text-emerald-800'
+                                    : t.status === 'pending'
+                                    ? 'bg-amber-100 text-amber-800'
+                                    : 'bg-red-100 text-red-800'
+                                }`}
+                              >
+                                {t.status === 'completed'
+                                  ? 'सफल ✓'
+                                  : t.status === 'pending'
+                                  ? 'प्रक्रियाधीन'
+                                  : 'अस्वीकृत'}
+                              </span>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* ======================================================== */}
+      {/* 🖼️ 7-PHOTO HOME POPUP SLIDER MANAGER */}
+      {/* ======================================================== */}
+      {activeTab === 'slider_manager' && (
+        <div className="space-y-6">
+          {/* Top Info Banner */}
+          <div className="p-4 sm:p-6 rounded-3xl bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 text-white shadow-lg space-y-3">
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <Sliders className="w-6 h-6 text-amber-300 shrink-0" />
+                <div>
+                  <h3 className="text-base sm:text-lg font-black">
+                    7 फोटो होम पेज पॉपअप स्लाइडर प्रबंधक
+                  </h3>
+                  <p className="text-xs text-blue-100 mt-0.5">
+                    यह स्लाइडर सिर्फ होम पेज पर पॉपअप के रूप में खुलता है। जिस साइज की फोटो होगी, पॉपअप उसी साइज का ऑटो-एडजस्ट होकर ज़ूम इन/आउट इफ़ेक्ट के साथ दिखेगा।
+                  </p>
+                </div>
+              </div>
+
+              {/* Action Buttons */}
+              <div className="flex items-center gap-2 w-full sm:w-auto">
+                <button
+                  type="button"
+                  onClick={() => setShowSliderLivePreview(true)}
+                  className="flex-1 sm:flex-none px-3.5 py-2 rounded-xl bg-white/20 hover:bg-white/30 backdrop-blur-md text-white font-bold text-xs cursor-pointer inline-flex items-center justify-center gap-1.5 transition-all"
+                >
+                  <Eye className="w-4 h-4" />
+                  <span>लाइव प्रीव्यू देखें</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleSaveSliderConfig}
+                  className="flex-1 sm:flex-none px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs cursor-pointer shadow-md inline-flex items-center justify-center gap-1.5 transition-all"
+                >
+                  <Save className="w-4 h-4" />
+                  <span>सभी फोटो सेव करें</span>
+                </button>
+              </div>
+            </div>
+
+            <div className="pt-2 border-t border-white/20 flex flex-wrap items-center gap-4 text-xs">
+              <label className="flex items-center gap-2 cursor-pointer font-bold">
+                <input
+                  type="checkbox"
+                  checked={sliderConfig.enabled}
+                  onChange={(e) => setSliderConfig({ ...sliderConfig, enabled: e.target.checked })}
+                  className="w-4 h-4 accent-amber-400"
+                />
+                <span>होम पेज पॉपअप स्लाइडर सक्रिय रखें</span>
+              </label>
+
+              <label className="flex items-center gap-2 cursor-pointer font-bold">
+                <input
+                  type="checkbox"
+                  checked={sliderConfig.autoPlay}
+                  onChange={(e) => setSliderConfig({ ...sliderConfig, autoPlay: e.target.checked })}
+                  className="w-4 h-4 accent-amber-400"
+                />
+                <span>ऑटो-प्ले (स्वतः अगली फोटो बदले)</span>
+              </label>
+
+              <div className="flex items-center gap-1.5">
+                <span>स्पीड:</span>
+                <select
+                  value={sliderConfig.intervalSeconds}
+                  onChange={(e) => setSliderConfig({ ...sliderConfig, intervalSeconds: Number(e.target.value) })}
+                  className="bg-black/30 text-white rounded-lg px-2 py-1 text-xs border border-white/30"
+                >
+                  <option value={2}>2 सेकंड</option>
+                  <option value={3.5}>3.5 सेकंड</option>
+                  <option value={5}>5 सेकंड</option>
+                  <option value={7}>7 सेकंड</option>
+                </select>
+              </div>
+
+              <div className="text-[11px] text-amber-200 font-bold ml-auto">
+                ⚠️ नियम: यदि 0 फोटो अपलोड होंगी, तो होम पेज पर कोई पॉपअप नहीं आएगा।
+              </div>
+            </div>
+          </div>
+
+          {/* 7 Photo Slots Grid */}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+            {[1, 2, 3, 4, 5, 6, 7].map((slotIdx) => {
+              const photo = (sliderConfig.photos || []).find((p) => p.index === slotIdx);
+              const isUploading = sliderSlotUploading === slotIdx;
+              const hasPhoto = Boolean(photo && photo.url && photo.url.trim().length > 0);
+
+              return (
+                <div
+                  key={slotIdx}
+                  className={`rounded-3xl p-4.5 border transition-all ${
+                    hasPhoto
+                      ? 'bg-white dark:bg-slate-900 border-indigo-200 dark:border-indigo-900/50 shadow-sm'
+                      : 'bg-slate-50/70 dark:bg-slate-900/40 border-dashed border-slate-300 dark:border-slate-800'
+                  }`}
+                >
+                  {/* Slot Top Header */}
+                  <div className="flex items-center justify-between mb-3">
+                    <div className="flex items-center gap-1.5">
+                      <span className="w-6 h-6 rounded-lg bg-indigo-600 text-white text-xs font-black flex items-center justify-center">
+                        {slotIdx}
+                      </span>
+                      <span className="font-bold text-xs text-slate-800 dark:text-slate-200">
+                        फोटो स्लॉट #{slotIdx}
+                      </span>
+                    </div>
+
+                    {hasPhoto && (
+                      <label className="flex items-center gap-1 text-[11px] font-bold text-slate-600 dark:text-slate-400 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={photo?.active ?? true}
+                          onChange={(e) =>
+                            handleUpdateSliderPhotoField(slotIdx, { active: e.target.checked })
+                          }
+                          className="w-3.5 h-3.5 accent-indigo-600"
+                        />
+                        <span>सक्रिय</span>
+                      </label>
+                    )}
+                  </div>
+
+                  {/* Photo Preview Box */}
+                  <div className="relative rounded-2xl overflow-hidden bg-slate-950 aspect-[16/10] flex items-center justify-center border border-slate-200 dark:border-slate-800 mb-3 group">
+                    {hasPhoto ? (
+                      <>
+                        <img
+                          src={photo!.url}
+                          alt={`Slot ${slotIdx}`}
+                          className="w-full h-full object-contain"
+                        />
+                        <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2 p-2">
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteSliderPhoto(slotIdx)}
+                            className="px-2.5 py-1.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold cursor-pointer inline-flex items-center gap-1"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                            <span>हटाएं</span>
+                          </button>
+                        </div>
+                      </>
+                    ) : (
+                      <div className="text-center p-3 text-slate-400">
+                        <ImageIcon className="w-7 h-7 mx-auto mb-1 opacity-50" />
+                        <span className="text-[11px]">खाली स्लॉट</span>
+                      </div>
+                    )}
+
+                    {isUploading && (
+                      <div className="absolute inset-0 bg-black/75 flex flex-col items-center justify-center gap-2 text-white">
+                        <div className="w-6 h-6 border-2 border-amber-400 border-t-transparent rounded-full animate-spin" />
+                        <span className="text-[10px] font-bold">कंप्रेसिंग...</span>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Upload from Phone / Gallery Button */}
+                  <div className="space-y-2 text-xs">
+                    <label className="w-full py-2 px-3 rounded-xl border border-dashed border-indigo-300 dark:border-indigo-700 hover:border-indigo-500 bg-indigo-50/50 dark:bg-indigo-950/20 text-indigo-700 dark:text-indigo-300 font-bold text-center cursor-pointer flex items-center justify-center gap-1.5 transition-all">
+                      <Camera className="w-3.5 h-3.5" />
+                      <span>{hasPhoto ? 'फोटो बदलें (गैलरी से)' : 'फोन / गैलरी से फोटो अपलोड करें'}</span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          if (file) handleUploadSliderPhoto(slotIdx, file);
+                        }}
+                      />
+                    </label>
+
+                    {/* Or URL input */}
+                    <div>
+                      <input
+                        type="text"
+                        placeholder="या डायरेक्ट इमेज URL पेस्ट करें..."
+                        value={photo?.url || ''}
+                        onChange={(e) =>
+                          handleUpdateSliderPhotoField(slotIdx, { url: e.target.value })
+                        }
+                        className="w-full px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-[11px]"
+                      />
+                    </div>
+
+                    {/* Title */}
+                    <div>
+                      <input
+                        type="text"
+                        placeholder="बैनर शीर्षक / ऑफर टेक्स्ट (वैकल्पिक)"
+                        value={photo?.title || ''}
+                        onChange={(e) =>
+                          handleUpdateSliderPhotoField(slotIdx, { title: e.target.value })
+                        }
+                        className="w-full px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-[11px]"
+                      />
+                    </div>
+
+                    {/* Redirect Link */}
+                    <div>
+                      <input
+                        type="text"
+                        placeholder="क्लिक करने पर लिंक URL (#plans, whatsapp...)"
+                        value={photo?.linkUrl || ''}
+                        onChange={(e) =>
+                          handleUpdateSliderPhotoField(slotIdx, { linkUrl: e.target.value })
+                        }
+                        className="w-full px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-[11px]"
+                      />
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </div>
       )}
@@ -820,30 +1782,16 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onBackToApp, currentUser
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                    न्यूनतम विड्रॉल (₹):
-                  </label>
-                  <input
-                    type="number"
-                    value={settings.minWithdrawal}
-                    onChange={(e) => setSettings({ ...settings, minWithdrawal: Number(e.target.value) })}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800"
-                  />
-                </div>
-
-                <div>
-                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                    एडमिन गुप्त पासवर्ड:
-                  </label>
-                  <input
-                    type="text"
-                    value={settings.adminSecretPassword}
-                    onChange={(e) => setSettings({ ...settings, adminSecretPassword: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono"
-                  />
-                </div>
+              <div>
+                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
+                  न्यूनतम विड्रॉल राशि (₹):
+                </label>
+                <input
+                  type="number"
+                  value={settings.minWithdrawal}
+                  onChange={(e) => setSettings({ ...settings, minWithdrawal: Number(e.target.value) })}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono font-bold"
+                />
               </div>
 
               <button
@@ -854,6 +1802,63 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onBackToApp, currentUser
                 <span>मास्टर सेटिंग्स सेव करें</span>
               </button>
             </form>
+
+            {/* Dedicated Change Admin Secret Password Card */}
+            <div className="pt-4 mt-4 border-t border-slate-200 dark:border-slate-800 space-y-3">
+              <div className="flex items-center gap-2">
+                <Lock className="w-4 h-4 text-amber-500" />
+                <h4 className="text-sm font-black text-slate-900 dark:text-white">
+                  एडमिन का गुप्त पासवर्ड बदलें (Secret Master Password)
+                </h4>
+              </div>
+              <p className="text-[11px] text-slate-500">
+                यह पासवर्ड केवल आपके पास गोपनीय रहेगा। किसी भी अन्य स्क्रीन या यूज़र को कभी नहीं दिखेगा।
+              </p>
+
+              {passwordChangeSuccess && (
+                <div className="p-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-300 text-emerald-800 dark:text-emerald-300 text-xs font-bold">
+                  ✓ {passwordChangeSuccess}
+                </div>
+              )}
+
+              <form onSubmit={handleSaveAdminPassword} className="space-y-2.5 text-xs">
+                <div>
+                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    नया गुप्त पासवर्ड दर्ज करें:
+                  </label>
+                  <input
+                    type="password"
+                    placeholder="नया गुप्त पासवर्ड..."
+                    value={newAdminPassword}
+                    onChange={(e) => setNewAdminPassword(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono text-xs"
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    नए पासवर्ड की पुष्टि करें:
+                  </label>
+                  <input
+                    type="password"
+                    placeholder="वही पासवर्ड दोबारा लिखें..."
+                    value={confirmAdminPassword}
+                    onChange={(e) => setConfirmAdminPassword(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono text-xs"
+                    required
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  className="w-full py-2.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-black text-xs flex items-center justify-center gap-1.5 cursor-pointer shadow-md"
+                >
+                  <KeyRound className="w-4 h-4" />
+                  <span>नया गुप्त पासवर्ड सेव करें</span>
+                </button>
+              </form>
+            </div>
           </div>
 
           {/* User Master Management Panel (7 cols) */}
@@ -1910,58 +2915,309 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onBackToApp, currentUser
         </div>
       )}
 
-      {/* ✏️ EDIT USER MODAL */}
+      {/* ✏️ EDIT USER MODAL (FULL PROFILE PIC, DATA & BALANCES CONTROL) */}
       {editingUser && (
-        <div className="fixed inset-0 z-60 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-fade-in">
-          <div className="relative max-w-lg w-full bg-white dark:bg-slate-900 rounded-3xl p-6 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-4 max-h-[90vh] overflow-y-auto">
+        <div className="fixed inset-0 z-60 flex items-center justify-center p-3 sm:p-4 bg-slate-950/80 backdrop-blur-sm animate-fade-in">
+          <div className="relative max-w-xl w-full bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-6 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-4 max-h-[92vh] overflow-y-auto">
             <div className="flex justify-between items-center pb-2 border-b border-slate-200 dark:border-slate-800">
-              <h3 className="text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
+              <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
                 <Edit className="w-4 h-4 text-indigo-600" />
-                <span>यूज़र एडिट करें: {editingUser.userId}</span>
+                <span>यूज़र प्रोफाइल व फोटो एडिट: {editingUser.userId}</span>
               </h3>
-              <button type="button" onClick={() => setEditingUser(null)} className="p-1 cursor-pointer">
+              <button
+                type="button"
+                onClick={() => setEditingUser(null)}
+                className="p-1 cursor-pointer rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"
+              >
                 <X className="w-5 h-5 text-slate-400" />
               </button>
             </div>
 
-            <form onSubmit={handleSaveUserEdit} className="space-y-3 text-xs">
-              <div>
-                <label className="block font-bold mb-1">FME यूजर ID (Edit):</label>
-                <input
-                  type="text"
-                  value={editFields.userId || ''}
-                  onChange={(e) => setEditFields({ ...editFields, userId: e.target.value })}
-                  className="w-full p-2 rounded-xl border border-slate-300 dark:border-slate-700 font-mono font-bold"
-                />
-              </div>
+            <form onSubmit={handleSaveUserEdit} className="space-y-4 text-xs">
+              {/* Profile Photo Upload & Avatar Picker Section */}
+              <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
+                    <Camera className="w-4 h-4 text-indigo-600" />
+                    <span>प्रोफाइल फोटो (Profile Picture)</span>
+                  </span>
+                  {editFields.profilePic && (
+                    <button
+                      type="button"
+                      onClick={() => setEditFields({ ...editFields, profilePic: '' })}
+                      className="text-[11px] font-bold text-red-500 hover:text-red-700 cursor-pointer"
+                    >
+                      फोटो हटाएं
+                    </button>
+                  )}
+                </div>
 
-              <div>
-                <label className="block font-bold mb-1">पासवर्ड (Password Edit):</label>
-                <input
-                  type="text"
-                  value={editFields.password || ''}
-                  onChange={(e) => setEditFields({ ...editFields, password: e.target.value })}
-                  className="w-full p-2 rounded-xl border border-slate-300 dark:border-slate-700 font-mono"
-                />
-              </div>
+                <div className="flex flex-col sm:flex-row items-center gap-4">
+                  {/* Photo Preview with Selected Frame */}
+                  <div className="relative shrink-0">
+                    <div
+                      className={`w-18 h-18 sm:w-20 sm:h-20 rounded-full overflow-hidden bg-slate-200 dark:bg-slate-700 border-2 ${
+                        editFields.avatarFrame === 'crown_gold'
+                          ? 'border-amber-400 ring-3 ring-amber-300'
+                          : editFields.avatarFrame === 'platinum_diamond'
+                          ? 'border-cyan-400 ring-3 ring-cyan-300'
+                          : editFields.avatarFrame === 'cyber_emerald'
+                          ? 'border-emerald-400 ring-3 ring-emerald-300'
+                          : editFields.avatarFrame === 'silver_classic'
+                          ? 'border-slate-400 ring-3 ring-slate-300'
+                          : 'border-slate-300 dark:border-slate-600'
+                      }`}
+                    >
+                      {editFields.profilePic ? (
+                        <img
+                          src={editFields.profilePic}
+                          alt="Profile Preview"
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center font-black text-xl text-slate-400 bg-slate-100 dark:bg-slate-800">
+                          {editFields.name ? editFields.name.charAt(0).toUpperCase() : '?'}
+                        </div>
+                      )}
+                    </div>
+                  </div>
 
-              <div>
-                <label className="block font-bold mb-1">नाम (Name):</label>
-                <input
-                  type="text"
-                  value={editFields.name || ''}
-                  onChange={(e) => setEditFields({ ...editFields, name: e.target.value })}
-                  className="w-full p-2 rounded-xl border border-slate-300 dark:border-slate-700"
-                />
-              </div>
+                  {/* Upload Controls */}
+                  <div className="flex-1 space-y-2 w-full">
+                    <input
+                      ref={editUserPicInputRef}
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={async (e) => {
+                        const file = e.target.files?.[0];
+                        if (!file) return;
+                        setEditUserUploadingPic(true);
+                        try {
+                          const res = await compressImageFile(file, 400, 0.85);
+                          setEditFields((prev) => ({ ...prev, profilePic: res.dataUrl }));
+                          showToast('फोटो लोड हुई!', 'फोटो कंप्रेस होकर तैयार है।', 'info');
+                        } catch (err: any) {
+                          showToast('त्रुटि', err?.message || 'फोटो प्रोसेस नहीं हो सकी', 'error');
+                        } finally {
+                          setEditUserUploadingPic(false);
+                          if (e.target) e.target.value = '';
+                        }
+                      }}
+                    />
 
-              <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      disabled={editUserUploadingPic}
+                      onClick={() => editUserPicInputRef.current?.click()}
+                      className="w-full py-2 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs cursor-pointer shadow-xs inline-flex items-center justify-center gap-1.5 transition-all"
+                    >
+                      <Camera className="w-4 h-4" />
+                      <span>{editUserUploadingPic ? 'कंप्रेस हो रही है...' : 'गैलरी / फोन से फोटो अपलोड करें'}</span>
+                    </button>
+
+                    <input
+                      type="text"
+                      placeholder="या डायरेक्ट इमेज URL दर्ज करें..."
+                      value={editFields.profilePic || ''}
+                      onChange={(e) => setEditFields({ ...editFields, profilePic: e.target.value })}
+                      className="w-full px-2.5 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-[11px]"
+                    />
+                  </div>
+                </div>
+
+                {/* 6 Preset Avatars */}
                 <div>
-                  <label className="block font-bold mb-1">प्लान (Plan):</label>
+                  <span className="block text-[11px] font-bold text-slate-500 mb-1.5">
+                    या नीचे दिए गए 6 डिफॉल्ट अवतारों में से चुनें:
+                  </span>
+                  <div className="grid grid-cols-6 gap-2">
+                    {[
+                      'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&h=150&fit=crop&crop=faces',
+                      'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&h=150&fit=crop&crop=faces',
+                      'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150&h=150&fit=crop&crop=faces',
+                      'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150&h=150&fit=crop&crop=faces',
+                      'https://images.unsplash.com/photo-1522075469751-3a6694fb2f61?w=150&h=150&fit=crop&crop=faces',
+                      'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=150&h=150&fit=crop&crop=faces',
+                    ].map((avatarUrl, idx) => (
+                      <button
+                        key={idx}
+                        type="button"
+                        onClick={() => setEditFields({ ...editFields, profilePic: avatarUrl })}
+                        className={`w-full aspect-square rounded-xl overflow-hidden border-2 cursor-pointer transition-all ${
+                          editFields.profilePic === avatarUrl
+                            ? 'border-indigo-600 ring-2 ring-indigo-400 scale-105'
+                            : 'border-transparent hover:border-slate-300'
+                        }`}
+                      >
+                        <img src={avatarUrl} alt={`Avatar ${idx + 1}`} className="w-full h-full object-cover" />
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Avatar Frame Selector */}
+                <div>
+                  <span className="block text-[11px] font-bold text-slate-500 mb-1">
+                    अवतार फ्रेम (Badge Frame):
+                  </span>
+                  <div className="grid grid-cols-2 sm:grid-cols-5 gap-1.5">
+                    {[
+                      { id: 'none', label: 'सादा' },
+                      { id: 'crown_gold', label: '👑 गोल्ड क्राउन' },
+                      { id: 'platinum_diamond', label: '💎 डायमंड' },
+                      { id: 'cyber_emerald', label: '⚡ एमेरल्ड' },
+                      { id: 'silver_classic', label: '🥈 क्लासिक' },
+                    ].map((f) => (
+                      <button
+                        key={f.id}
+                        type="button"
+                        onClick={() => setEditFields({ ...editFields, avatarFrame: f.id as any })}
+                        className={`py-1 px-1.5 rounded-lg text-[10px] font-bold border cursor-pointer text-center ${
+                          (editFields.avatarFrame || 'none') === f.id
+                            ? 'bg-indigo-600 text-white border-indigo-600'
+                            : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700'
+                        }`}
+                      >
+                        {f.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              {/* Editable User Data Fields */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    FME यूजर ID:
+                  </label>
+                  <input
+                    type="text"
+                    value={editFields.userId || ''}
+                    onChange={(e) => setEditFields({ ...editFields, userId: e.target.value })}
+                    className="w-full p-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 font-mono font-bold"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    यूज़र का लॉगिन पासवर्ड:
+                  </label>
+                  <input
+                    type="text"
+                    value={editFields.password || ''}
+                    onChange={(e) => setEditFields({ ...editFields, password: e.target.value })}
+                    className="w-full p-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 font-mono"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    पूरा नाम (Full Name):
+                  </label>
+                  <input
+                    type="text"
+                    value={editFields.name || ''}
+                    onChange={(e) => setEditFields({ ...editFields, name: e.target.value })}
+                    className="w-full p-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    यूजरनेम:
+                  </label>
+                  <input
+                    type="text"
+                    value={editFields.username || ''}
+                    onChange={(e) => setEditFields({ ...editFields, username: e.target.value })}
+                    className="w-full p-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 font-mono"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    WhatsApp / मोबाइल नंबर:
+                  </label>
+                  <input
+                    type="text"
+                    value={editFields.whatsapp || ''}
+                    onChange={(e) => setEditFields({ ...editFields, whatsapp: e.target.value })}
+                    className="w-full p-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 font-mono"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    ईमेल आईडी:
+                  </label>
+                  <input
+                    type="email"
+                    value={editFields.email || ''}
+                    onChange={(e) => setEditFields({ ...editFields, email: e.target.value })}
+                    className="w-full p-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    UPI ID (विथड्रॉल के लिए):
+                  </label>
+                  <input
+                    type="text"
+                    value={editFields.upiId || ''}
+                    onChange={(e) => setEditFields({ ...editFields, upiId: e.target.value })}
+                    className="w-full p-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 font-mono"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    UPI खाताधारक नाम:
+                  </label>
+                  <input
+                    type="text"
+                    value={editFields.upiName || ''}
+                    onChange={(e) => setEditFields({ ...editFields, upiName: e.target.value })}
+                    className="w-full p-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    स्पॉन्सर FME ID:
+                  </label>
+                  <input
+                    type="text"
+                    value={editFields.sponsorId || ''}
+                    onChange={(e) => setEditFields({ ...editFields, sponsorId: e.target.value })}
+                    className="w-full p-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 font-mono"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    रोल (Role):
+                  </label>
+                  <select
+                    value={editFields.role || 'user'}
+                    onChange={(e) => setEditFields({ ...editFields, role: e.target.value as any })}
+                    className="w-full p-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 font-bold"
+                  >
+                    <option value="user">साधारण सदस्य (User)</option>
+                    <option value="admin">अधिकृत एडमिन (Admin)</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    चुना गया प्लान (₹):
+                  </label>
                   <select
                     value={editFields.plan || '500'}
                     onChange={(e) => setEditFields({ ...editFields, plan: e.target.value as PlanType })}
-                    className="w-full p-2 rounded-xl border border-slate-300 dark:border-slate-700"
+                    className="w-full p-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 font-bold"
                   >
                     <option value="100">₹100 नॉर्मल</option>
                     <option value="500">₹500 प्लेटिनम</option>
@@ -1970,62 +3226,60 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onBackToApp, currentUser
                 </div>
 
                 <div>
-                  <label className="block font-bold mb-1">अकाउंट स्थिति:</label>
+                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    अकाउंट स्थिति:
+                  </label>
                   <select
                     value={editFields.planStatus || 'pending'}
                     onChange={(e) => setEditFields({ ...editFields, planStatus: e.target.value as any })}
-                    className="w-full p-2 rounded-xl border border-slate-300 dark:border-slate-700"
+                    className="w-full p-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 font-bold"
                   >
                     <option value="active">सक्रिय (Active)</option>
                     <option value="pending">सत्यापन बाकी (Pending)</option>
                     <option value="rejected">अस्वीकृत (Rejected)</option>
                   </select>
                 </div>
+
+                <div>
+                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    वॉलेट बैलेंस (देय शेष राशि ₹):
+                  </label>
+                  <input
+                    type="number"
+                    value={editFields.walletBalance ?? 0}
+                    onChange={(e) => setEditFields({ ...editFields, walletBalance: Number(e.target.value) })}
+                    className="w-full p-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 font-mono font-bold text-amber-600"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    कुल कमाया (Total Earned ₹):
+                  </label>
+                  <input
+                    type="number"
+                    value={editFields.totalEarned ?? 0}
+                    onChange={(e) => setEditFields({ ...editFields, totalEarned: Number(e.target.value) })}
+                    className="w-full p-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 font-mono font-bold text-emerald-600"
+                  />
+                </div>
               </div>
 
-              <div>
-                <label className="block font-bold mb-1">वॉलेट बैलेंस (₹):</label>
-                <input
-                  type="number"
-                  value={editFields.walletBalance ?? 0}
-                  onChange={(e) => setEditFields({ ...editFields, walletBalance: Number(e.target.value) })}
-                  className="w-full p-2 rounded-xl border border-slate-300 dark:border-slate-700 font-mono font-bold"
-                />
-              </div>
-
-              <div>
-                <label className="block font-bold mb-1">WhatsApp नंबर:</label>
-                <input
-                  type="text"
-                  value={editFields.whatsapp || ''}
-                  onChange={(e) => setEditFields({ ...editFields, whatsapp: e.target.value })}
-                  className="w-full p-2 rounded-xl border border-slate-300 dark:border-slate-700"
-                />
-              </div>
-
-              <div>
-                <label className="block font-bold mb-1">UPI ID:</label>
-                <input
-                  type="text"
-                  value={editFields.upiId || ''}
-                  onChange={(e) => setEditFields({ ...editFields, upiId: e.target.value })}
-                  className="w-full p-2 rounded-xl border border-slate-300 dark:border-slate-700"
-                />
-              </div>
-
-              <div className="flex gap-2 pt-2">
+              {/* Action Buttons */}
+              <div className="flex gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
                 <button
                   type="button"
                   onClick={() => setEditingUser(null)}
-                  className="flex-1 py-2.5 px-4 rounded-xl border border-slate-300 dark:border-slate-700 font-bold cursor-pointer"
+                  className="flex-1 py-2.5 px-4 rounded-xl border border-slate-300 dark:border-slate-700 font-bold cursor-pointer hover:bg-slate-100"
                 >
                   रद्द करें
                 </button>
                 <button
                   type="submit"
-                  className="flex-1 py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-black cursor-pointer shadow-md"
+                  className="flex-1 py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-black cursor-pointer shadow-md inline-flex items-center justify-center gap-1.5"
                 >
-                  अपडेट सेव करें
+                  <Save className="w-4 h-4" />
+                  <span>अपडेट व फोटो सेव करें</span>
                 </button>
               </div>
             </form>
@@ -2086,7 +3340,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onBackToApp, currentUser
               </div>
               <div className="flex justify-between py-1">
                 <span className="text-slate-500">रजिस्ट्रेशन तिथि:</span>
-                <span>{new Date(selectedUserForDetails.createdAt).toLocaleString()}</span>
+                <span>{formatExactDateTime(selectedUserForDetails.createdAt)}</span>
               </div>
             </div>
 
@@ -2101,65 +3355,383 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onBackToApp, currentUser
         </div>
       )}
 
-      {/* 👥 DOWNLINE NETWORK TREE MODAL */}
-      {selectedUserForDownline && (
-        <div className="fixed inset-0 z-60 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-fade-in">
-          <div className="relative max-w-xl w-full bg-white dark:bg-slate-900 rounded-3xl p-6 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-4 max-h-[90vh] overflow-y-auto">
+      {/* 🔍 REGISTERED USER INSPECTOR MODAL (FORM REVIEW, PAYMENT VERIFY & ACTIVITY LOG) */}
+      {inspectingUser && (
+        <div className="fixed inset-0 z-60 flex items-center justify-center p-3 sm:p-4 bg-slate-950/80 backdrop-blur-sm animate-fade-in">
+          <div className="relative max-w-2xl w-full bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-6 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-4 max-h-[92vh] overflow-y-auto">
+            {/* Header */}
             <div className="flex justify-between items-center pb-2 border-b border-slate-200 dark:border-slate-800">
-              <h3 className="text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
-                <GitBranch className="w-4 h-4 text-indigo-600" />
-                <span>डाउनलाइन टीम: {selectedUserForDownline.name} ({selectedUserForDownline.userId})</span>
-              </h3>
+              <div className="flex items-center gap-2">
+                <FileText className="w-5 h-5 text-emerald-600" />
+                <div>
+                  <h3 className="text-base font-black text-slate-900 dark:text-white">
+                    पंजीकरण समीक्षा व पेमेंट सत्यापन
+                  </h3>
+                  <div className="text-xs text-slate-500">
+                    {inspectingUser.name} ({inspectingUser.userId})
+                  </div>
+                </div>
+              </div>
               <button
                 type="button"
-                onClick={() => setSelectedUserForDownline(null)}
-                className="p-1 cursor-pointer"
+                onClick={() => setInspectingUser(null)}
+                className="p-1 cursor-pointer rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"
               >
                 <X className="w-5 h-5 text-slate-400" />
               </button>
             </div>
 
-            <div className="space-y-3">
-              <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-xs">
-                <span className="font-bold">डायरेक्ट रिक्रूट्स (LEVEL 1): </span>
-                <span>{users.filter((u) => u.sponsorId === selectedUserForDownline.userId).length} सदस्य</span>
+            {/* Applicant Details Grid */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 text-xs">
+              <div>
+                <span className="text-slate-400 block text-[10px] uppercase font-bold">FME यूज़र ID:</span>
+                <span className="font-mono font-black text-slate-900 dark:text-white">{inspectingUser.userId}</span>
+              </div>
+              <div>
+                <span className="text-slate-400 block text-[10px] uppercase font-bold">जॉइनिंग दिनांक व सटीक समय:</span>
+                <span className="font-mono font-bold text-slate-900 dark:text-white">{formatExactDateTime(inspectingUser.createdAt)}</span>
+              </div>
+              <div>
+                <span className="text-slate-400 block text-[10px] uppercase font-bold">WhatsApp / फोन:</span>
+                <span className="font-bold text-slate-900 dark:text-white">{inspectingUser.whatsapp}</span>
+              </div>
+              <div>
+                <span className="text-slate-400 block text-[10px] uppercase font-bold">ईमेल आईडी:</span>
+                <span className="font-bold text-slate-900 dark:text-white">{inspectingUser.email}</span>
+              </div>
+              <div>
+                <span className="text-slate-400 block text-[10px] uppercase font-bold">UPI ID:</span>
+                <span className="font-mono font-bold text-slate-900 dark:text-white">{inspectingUser.upiId}</span>
+              </div>
+              <div>
+                <span className="text-slate-400 block text-[10px] uppercase font-bold">UPI खाताधारक नाम:</span>
+                <span className="font-bold text-slate-900 dark:text-white">{inspectingUser.upiName || inspectingUser.name}</span>
+              </div>
+              <div>
+                <span className="text-slate-400 block text-[10px] uppercase font-bold">स्पॉन्सर ID:</span>
+                <span className="font-mono font-bold text-indigo-600 dark:text-indigo-400">{inspectingUser.sponsorId || 'FME_ADMIN'}</span>
+              </div>
+              <div>
+                <span className="text-slate-400 block text-[10px] uppercase font-bold">प्लान राशि:</span>
+                <span className="font-mono font-black text-emerald-600 text-sm">₹{inspectingUser.plan}</span>
+              </div>
+            </div>
+
+            {/* Payment Verification Proof Screenshot Section */}
+            <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-black text-slate-900 dark:text-white flex items-center gap-1.5">
+                  <CreditCard className="w-4 h-4 text-[#2874f0]" />
+                  <span>पेमेंट सत्यापन स्क्रीनशॉट (Payment Proof)</span>
+                </span>
+                <span
+                  className={`text-[10px] font-black px-2 py-0.5 rounded-full ${
+                    inspectingUser.planStatus === 'active'
+                      ? 'bg-emerald-100 text-emerald-800'
+                      : inspectingUser.planStatus === 'rejected'
+                      ? 'bg-red-100 text-red-800'
+                      : 'bg-amber-100 text-amber-800'
+                  }`}
+                >
+                  {inspectingUser.planStatus === 'active' ? 'स्वीकृत व सक्रिय ✓' : inspectingUser.planStatus === 'rejected' ? 'अस्वीकृत ✗' : 'सत्यापन बाकी (Pending)'}
+                </span>
               </div>
 
-              <div className="max-h-72 overflow-y-auto space-y-2">
-                {users
-                  .filter((u) => u.sponsorId === selectedUserForDownline.userId)
-                  .map((rec) => (
+              {inspectingUser.paymentProof ? (
+                <div
+                  className="rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-slate-950 max-h-64 flex items-center justify-center cursor-pointer"
+                  onClick={() =>
+                    setViewingProof({
+                      url: inspectingUser.paymentProof!,
+                      title: `पेमेंट प्रूफ: ${inspectingUser.name} (${inspectingUser.userId})`,
+                      user: inspectingUser,
+                    })
+                  }
+                >
+                  <img
+                    src={inspectingUser.paymentProof}
+                    alt="Payment Proof"
+                    className="max-h-64 w-auto object-contain hover:scale-105 transition-transform"
+                  />
+                </div>
+              ) : (
+                <div className="p-4 rounded-xl bg-slate-100 dark:bg-slate-800 text-center text-xs text-slate-500">
+                  सीधा एडमिन अप्रूवल या स्क्रीनशॉट उपलब्ध नहीं है।
+                </div>
+              )}
+
+              {/* Quick Actions if Pending */}
+              {inspectingUser.planStatus === 'pending' && (
+                <div className="flex gap-2 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      handleActivate(inspectingUser.userId);
+                      setInspectingUser(null);
+                    }}
+                    className="flex-1 py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs cursor-pointer shadow-md inline-flex items-center justify-center gap-1.5"
+                  >
+                    <Check className="w-4 h-4" />
+                    <span>स्वीकार करें व कमीशन जोड़ें (Approve)</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setRejectingUser(inspectingUser);
+                      setInspectingUser(null);
+                    }}
+                    className="flex-1 py-2.5 px-4 rounded-xl bg-red-600 hover:bg-red-700 text-white font-black text-xs cursor-pointer shadow-md inline-flex items-center justify-center gap-1.5"
+                  >
+                    <X className="w-4 h-4" />
+                    <span>अस्वीकार करें (Reject)</span>
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {/* Chronological Activity Log History */}
+            <div className="space-y-2">
+              <h4 className="text-xs font-black text-slate-900 dark:text-white flex items-center gap-1.5">
+                <History className="w-4 h-4 text-indigo-600" />
+                <span>यूज़र की सभी गतिविधियों का वास्तविक इतिहास (Activity History)</span>
+              </h4>
+
+              <div className="max-h-48 overflow-y-auto space-y-1.5 rounded-2xl border border-slate-200 dark:border-slate-800 p-2.5 bg-slate-50 dark:bg-slate-800/40 text-xs">
+                {inspectingUserActivities.length > 0 ? (
+                  inspectingUserActivities.map((act) => (
                     <div
-                      key={rec.userId}
-                      className="p-3 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex justify-between items-center text-xs"
+                      key={act.id}
+                      className="p-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-100 dark:border-slate-700 flex items-center justify-between gap-2"
                     >
                       <div>
-                        <div className="font-bold text-slate-900 dark:text-white">{rec.name}</div>
-                        <div className="font-mono text-slate-500 text-[11px]">{rec.userId} · ₹{rec.plan}</div>
+                        <div className="font-bold text-slate-800 dark:text-slate-200">{act.details}</div>
+                        <div className="text-[10px] text-slate-400 font-mono">{act.action}</div>
                       </div>
-                      <span
-                        className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                          rec.planStatus === 'active'
-                            ? 'bg-emerald-100 text-emerald-800'
-                            : 'bg-amber-100 text-amber-800'
-                        }`}
-                      >
-                        {rec.planStatus === 'active' ? 'सक्रिय' : 'पेंडिंग'}
-                      </span>
+                      <div className="font-mono text-[10px] text-slate-500 whitespace-nowrap">
+                        {formatExactDateTime(act.timestamp)}
+                      </div>
                     </div>
-                  ))}
+                  ))
+                ) : (
+                  <div className="text-center py-4 text-slate-400 text-xs">
+                    रजिस्ट्रेशन के अलावा कोई अतिरिक्त गतिविधि दर्ज नहीं है।
+                  </div>
+                )}
               </div>
             </div>
 
             <button
               type="button"
-              onClick={() => setSelectedUserForDownline(null)}
+              onClick={() => setInspectingUser(null)}
               className="w-full py-2.5 px-4 rounded-xl bg-slate-200 dark:bg-slate-800 font-bold text-xs cursor-pointer"
             >
               बंद करें
             </button>
           </div>
         </div>
+      )}
+
+      {/* 📖 USER SPECIFIC PASSBOOK MODAL */}
+      {selectedPassbookUser && (
+        <div className="fixed inset-0 z-60 flex items-center justify-center p-3 sm:p-4 bg-slate-950/80 backdrop-blur-sm animate-fade-in">
+          <div className="relative max-w-2xl w-full bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-6 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-4 max-h-[92vh] overflow-y-auto">
+            <div className="flex justify-between items-center pb-2 border-b border-slate-200 dark:border-slate-800">
+              <div className="flex items-center gap-2">
+                <Receipt className="w-5 h-5 text-blue-600" />
+                <div>
+                  <h3 className="text-base font-black text-slate-900 dark:text-white">
+                    व्यक्तिगत पासबुक व हिसाब-किताब
+                  </h3>
+                  <div className="text-xs text-slate-500">
+                    {selectedPassbookUser.name} ({selectedPassbookUser.userId})
+                  </div>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedPassbookUser(null)}
+                className="p-1 cursor-pointer rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"
+              >
+                <X className="w-5 h-5 text-slate-400" />
+              </button>
+            </div>
+
+            {/* Quick 3 Balances Card */}
+            <div className="grid grid-cols-3 gap-2.5 text-center">
+              <div className="p-3 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900">
+                <div className="text-[10px] font-bold text-emerald-700">कुल कमीशन कमाया</div>
+                <div className="text-base font-black text-emerald-600 font-mono">
+                  ₹{(selectedPassbookUser.totalEarned || 0).toLocaleString('en-IN')}
+                </div>
+              </div>
+              <div className="p-3 rounded-2xl bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-900">
+                <div className="text-[10px] font-bold text-blue-700">कुल विथड्रॉ किया</div>
+                <div className="text-base font-black text-blue-600 font-mono">
+                  ₹{(selectedPassbookUser.totalWithdrawn || 0).toLocaleString('en-IN')}
+                </div>
+              </div>
+              <div className="p-3 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800">
+                <div className="text-[10px] font-black text-amber-800">शुद्ध देय वॉलेट शेष</div>
+                <div className="text-base font-black text-amber-700 font-mono">
+                  ₹{(selectedPassbookUser.walletBalance || 0).toLocaleString('en-IN')}
+                </div>
+              </div>
+            </div>
+
+            {/* User Transactions Table */}
+            <div className="space-y-2">
+              <h4 className="text-xs font-black text-slate-900 dark:text-white flex items-center justify-between">
+                <span>लेन-देन विवरण (Statement)</span>
+                <span className="text-[11px] font-normal text-slate-500 font-mono">
+                  जॉइनिंग: {formatExactDateTime(selectedPassbookUser.createdAt)}
+                </span>
+              </h4>
+
+              <div className="overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-800">
+                <table className="w-full text-left text-xs min-w-[500px]">
+                  <thead className="bg-slate-50 dark:bg-slate-800/60 text-slate-600 dark:text-slate-400 font-bold border-b border-slate-200 dark:border-slate-800">
+                    <tr>
+                      <th className="p-2.5">सटीक दिनांक-समय</th>
+                      <th className="p-2.5">प्रकार</th>
+                      <th className="p-2.5 text-right">राशि</th>
+                      <th className="p-2.5">विवरण</th>
+                      <th className="p-2.5 text-center">स्थिति</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                    {userSpecificTxns.length > 0 ? (
+                      userSpecificTxns.map((t) => (
+                        <tr key={t.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/30">
+                          <td className="p-2.5 font-mono text-[10px] text-slate-500 whitespace-nowrap">
+                            {formatExactDateTime(t.createdAt)}
+                          </td>
+                          <td className="p-2.5">
+                            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800">
+                              {t.type}
+                            </span>
+                          </td>
+                          <td className="p-2.5 text-right font-mono font-black">
+                            <span className={t.amount > 0 ? 'text-emerald-600' : 'text-red-600'}>
+                              {t.amount > 0 ? '+' : '-'} ₹{Math.abs(t.amount)}
+                            </span>
+                          </td>
+                          <td className="p-2.5 text-[11px] text-slate-700 dark:text-slate-300">
+                            {t.description}
+                          </td>
+                          <td className="p-2.5 text-center">
+                            <span className="text-[10px] font-bold text-emerald-600">✓ सफल</span>
+                          </td>
+                        </tr>
+                      ))
+                    ) : (
+                      <tr>
+                        <td colSpan={5} className="p-4 text-center text-slate-400 text-xs">
+                          इस यूज़र का अभी कोई लेन-देन दर्ज नहीं है।
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setSelectedPassbookUser(null)}
+              className="w-full py-2.5 px-4 rounded-xl bg-slate-200 dark:bg-slate-800 font-bold text-xs cursor-pointer"
+            >
+              बंद करें
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* 👥 DOWNLINE NETWORK TREE MODAL */}
+      {(selectedUserForDownline || selectedUserDownlineTree) && (
+        <div className="fixed inset-0 z-60 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-fade-in">
+          <div className="relative max-w-xl w-full bg-white dark:bg-slate-900 rounded-3xl p-6 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-4 max-h-[90vh] overflow-y-auto">
+            {(() => {
+              const u = selectedUserForDownline || selectedUserDownlineTree!;
+              return (
+                <>
+                  <div className="flex justify-between items-center pb-2 border-b border-slate-200 dark:border-slate-800">
+                    <h3 className="text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
+                      <GitBranch className="w-4 h-4 text-indigo-600" />
+                      <span>डाउनलाइन टीम: {u.name} ({u.userId})</span>
+                    </h3>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedUserForDownline(null);
+                        setSelectedUserDownlineTree(null);
+                      }}
+                      className="p-1 cursor-pointer"
+                    >
+                      <X className="w-5 h-5 text-slate-400" />
+                    </button>
+                  </div>
+
+                  <div className="space-y-3">
+                    <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-xs flex justify-between items-center">
+                      <span className="font-bold">डायरेक्ट रिक्रूट्स (LEVEL 1): </span>
+                      <span className="font-mono font-bold text-emerald-600">
+                        {users.filter((rec) => rec.sponsorId === u.userId).length} सदस्य
+                      </span>
+                    </div>
+
+                    <div className="max-h-72 overflow-y-auto space-y-2">
+                      {users
+                        .filter((rec) => rec.sponsorId === u.userId)
+                        .map((rec) => (
+                          <div
+                            key={rec.userId}
+                            className="p-3 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex justify-between items-center text-xs"
+                          >
+                            <div>
+                              <div className="font-bold text-slate-900 dark:text-white">{rec.name}</div>
+                              <div className="font-mono text-slate-500 text-[11px] flex items-center gap-1">
+                                <span>{rec.userId} · ₹{rec.plan}</span>
+                                <span>· {formatExactDateTime(rec.createdAt)}</span>
+                              </div>
+                            </div>
+                            <span
+                              className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                                rec.planStatus === 'active'
+                                  ? 'bg-emerald-100 text-emerald-800'
+                                  : 'bg-amber-100 text-amber-800'
+                              }`}
+                            >
+                              {rec.planStatus === 'active' ? 'सक्रिय ✓' : 'पेंडिंग'}
+                            </span>
+                          </div>
+                        ))}
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedUserForDownline(null);
+                      setSelectedUserDownlineTree(null);
+                    }}
+                    className="w-full py-2.5 px-4 rounded-xl bg-slate-200 dark:bg-slate-800 font-bold text-xs cursor-pointer"
+                  >
+                    बंद करें
+                  </button>
+                </>
+              );
+            })()}
+          </div>
+        </div>
+      )}
+
+      {/* 🖼️ SLIDER LIVE PREVIEW MODAL */}
+      {showSliderLivePreview && (
+        <HomePopupSliderModal
+          isOpen={showSliderLivePreview}
+          onClose={() => setShowSliderLivePreview(false)}
+          config={sliderConfig}
+        />
       )}
     </div>
   );

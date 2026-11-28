@@ -4,12 +4,28 @@
     <meta charset="UTF-8" />
     <title>FRESH MONEY EARN (FME)</title>
     <script>
-      // Single Page App redirect for GitHub Pages
-      sessionStorage.redirect = location.href;
-      location.replace('/');
+      // Preserve repository subpath for GitHub Pages SPA routing
+      (function () {
+        try {
+          sessionStorage.redirect = window.location.href;
+          var isGithub = window.location.hostname.endsWith('github.io');
+          if (isGithub) {
+            var parts = window.location.pathname.split('/').filter(Boolean);
+            var target = parts.length > 0 ? '/' + parts[0] + '/' : '/';
+            if (parts.length > 1 && parts[1] === 'docs') {
+              target = '/' + parts[0] + '/docs/';
+            }
+            window.location.replace(target);
+          } else {
+            window.location.replace('/');
+          }
+        } catch (e) {
+          window.location.replace('./');
+        }
+      })();
     </script>
   </head>
   <body>
-    <p>रीडायरेक्ट हो रहा है...</p>
+    <p>FRESH MONEY EARN (FME) लोड हो रहा है...</p>
   </body>
 </html>

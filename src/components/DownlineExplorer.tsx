@@ -10,6 +10,7 @@ import {
   UserCheck,
   ChevronRight,
   Filter,
+  X,
 } from 'lucide-react';
 import { DownlineMember, DownlineReport } from '../services/fmeService';
 
@@ -220,31 +221,63 @@ export const DownlineExplorer: React.FC<DownlineExplorerProps> = ({ downline }) 
                       <div className="font-mono text-[10px] text-slate-400">{m.directSponsorId}</div>
                     </td>
 
-                    <td className="py-3 px-3 text-slate-500 dark:text-slate-400">
-                      {new Date(m.createdAt).toLocaleDateString('hi-IN')}
+                    <td className="py-3 px-3 text-slate-600 dark:text-slate-300 text-[11px]">
+                      {new Date(m.createdAt).toLocaleString('en-IN', {
+                        day: '2-digit',
+                        month: 'short',
+                        year: 'numeric',
+                        hour: '2-digit',
+                        minute: '2-digit',
+                        second: '2-digit',
+                        hour12: true,
+                      })}
                     </td>
 
                     <td className="py-3 px-3">
                       {m.planStatus === 'active' ? (
                         <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
                           <CheckCircle2 className="w-3.5 h-3.5" />
-                          सक्रिय
+                          सत्यापित व सक्रिय
+                        </span>
+                      ) : m.planStatus === 'rejected' ? (
+                        <span className="inline-flex items-center gap-1 text-[11px] font-bold text-red-600 dark:text-red-400">
+                          <X className="w-3.5 h-3.5" />
+                          अस्वीकृत
                         </span>
                       ) : (
                         <span className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-600 dark:text-amber-400">
                           <Clock className="w-3.5 h-3.5" />
-                          पेंडिंग
+                          सत्यापन बाकी
                         </span>
                       )}
                     </td>
 
                     <td className="py-3 px-3 text-right">
-                      {m.commissionEarnedForUser > 0 ? (
+                      {m.planStatus === 'active' && m.commissionEarnedForUser > 0 ? (
                         <span className="font-black text-emerald-600 dark:text-emerald-400 text-sm">
                           +₹{m.commissionEarnedForUser}
                         </span>
+                      ) : m.planStatus === 'rejected' ? (
+                        <div className="text-right">
+                          <span className="text-[11px] font-bold text-red-600 dark:text-red-400 block">
+                            ₹0 (कमीशन रद्द)
+                          </span>
+                          <span
+                            className="text-[10px] text-red-500 max-w-[140px] truncate block"
+                            title={m.rejectionReason || 'एडमिन द्वारा अस्वीकृत'}
+                          >
+                            कारण: {m.rejectionReason || 'अमान्य पेमेंट स्क्रीनशॉट / UTR'}
+                          </span>
+                        </div>
                       ) : (
-                        <span className="text-[11px] text-slate-400">पेंडिंग एक्टिवेशन</span>
+                        <div className="text-right">
+                          <span className="text-[11px] text-amber-600 dark:text-amber-400 font-bold block">
+                            पेंडिंग
+                          </span>
+                          <span className="text-[9px] text-slate-400 block">
+                            अप्रूव होने पर जुड़ेगा
+                          </span>
+                        </div>
                       )}
                     </td>
                   </tr>

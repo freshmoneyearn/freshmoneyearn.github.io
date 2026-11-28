@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import fmeDivineLogo from '../assets/images/fme_divine_flagship_logo.png';
 import fmeLogoOption1 from '../assets/images/fme_logo_option1_monogram_1793940409619.jpg';
 import fmeLogoOption2 from '../assets/images/fme_logo_option2_shield_1793940410296.jpg';
 import fmeLogoOption3 from '../assets/images/fme_logo_option3_coin_1793940410796.jpg';
@@ -6,12 +7,20 @@ import { Sparkles, ShieldCheck, Crown } from 'lucide-react';
 
 export const FME_LOGO_OPTIONS = [
   {
+    id: 'option_divine',
+    name: 'Option 0: FME दिव्य भारत फ्लैगशिप लोगो (लक्ष्मी-गणेश-सरस्वती-कुबेर वेल्थ सिंबल)',
+    desc: 'भगवान श्री गणेश, माता लक्ष्मी, माता सरस्वती और भगवान कुबेर का अलौकिक आशीर्वाद, स्वर्ण ₹ सिक्के, प्रॉफिट ग्रोथ चार्ट और 3D गोल्ड FME टेक्स्ट।',
+    image: fmeDivineLogo,
+    tag: 'आधिकारिक फ्लैगशिप',
+    bestFor: 'वेबसाइट थीम, डिजिटल ID कार्ड, प्रमोशन पोस्टर्स एवं बैकग्राउंड वाटरमार्क के लिए शत-प्रतिशत अनुकूलित',
+  },
+  {
     id: 'option1',
-    name: 'Option 1: FME इंटरवाइंड मनी ग्रोथ मोनोग्राम (अनुशंसित / Recommended)',
+    name: 'Option 1: FME इंटरवाइंड मनी ग्रोथ मोनोग्राम (Modern Monogram)',
     desc: 'F, M और E लेटर्स का आपस में जुड़ा 3D लक्ज़री डिज़ाइन, जिसमें गोल्डन वेल्थ ग्रोथ एरो और मेटैलिक ₹ (रुपये) सिंबल एकीकृत है।',
     image: fmeLogoOption1,
-    tag: 'सर्वश्रेष्ठ & आधुनिक',
-    bestFor: 'सभी मोबाइल, टैबलेट, डिजिटल ID कार्ड एवं पोस्टर्स के लिए बिल्कुल उपयुक्त',
+    tag: 'आधुनिक मोनोग्राम',
+    bestFor: 'मोबाइल व ऐप आइकन',
   },
   {
     id: 'option2',
@@ -43,7 +52,7 @@ export function getActiveLogoImage(): string {
     const found = FME_LOGO_OPTIONS.find((opt) => opt.id === saved);
     if (found) return found.image;
   }
-  return fmeLogoOption1; // Default to Option 1
+  return fmeDivineLogo; // Default to Divine Flagship Logo
 }
 
 // Function called by Admin to update logo across entire platform
@@ -60,10 +69,10 @@ export function setAdminActiveLogo(logoId: string, customDataUrl?: string) {
 }
 
 // Active default logo
-export const fmeOfficialLogoImage = fmeLogoOption1;
+export const fmeOfficialLogoImage = fmeDivineLogo;
 
 export type LogoSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl' | '2xl';
-export type LogoVariant = 'icon' | 'horizontal' | 'vertical' | 'id-card' | 'watermark' | 'poster-badge';
+export type LogoVariant = 'icon' | 'horizontal' | 'vertical' | 'id-card' | 'watermark' | 'poster-badge' | 'single-line';
 
 interface FmeLogoProps {
   size?: LogoSize;
@@ -76,9 +85,9 @@ interface FmeLogoProps {
 }
 
 const SIZE_MAP: Record<LogoSize, { img: string; text: string; sub: string }> = {
-  xs: { img: 'w-6 h-6', text: 'text-xs', sub: 'text-[9px]' },
-  sm: { img: 'w-8 h-8', text: 'text-sm', sub: 'text-[10px]' },
-  md: { img: 'w-10 h-10 sm:w-11 sm:h-11', text: 'text-base sm:text-lg', sub: 'text-[11px]' },
+  xs: { img: 'w-6 h-6', text: 'text-[11px] sm:text-xs', sub: 'text-[9px]' },
+  sm: { img: 'w-7 h-7 sm:w-8 sm:h-8 md:w-9 md:h-9', text: 'text-xs sm:text-sm md:text-base', sub: 'text-[10px]' },
+  md: { img: 'w-9 h-9 sm:w-11 sm:h-11', text: 'text-sm sm:text-base md:text-lg', sub: 'text-[11px]' },
   lg: { img: 'w-14 h-14 sm:w-16 sm:h-16', text: 'text-xl sm:text-2xl', sub: 'text-xs' },
   xl: { img: 'w-20 h-20 sm:w-24 sm:h-24', text: 'text-2xl sm:text-3xl', sub: 'text-sm' },
   '2xl': { img: 'w-28 h-28 sm:w-32 sm:h-32', text: 'text-3xl sm:text-4xl', sub: 'text-base' },
@@ -212,16 +221,16 @@ export const FmeLogo: React.FC<FmeLogoProps> = ({
         {emblem}
         <div className="flex flex-col items-center">
           <span
-            className={`font-black ${sizeConfig.text} tracking-tight uppercase italic drop-shadow-md bg-gradient-to-r from-white via-yellow-100 to-yellow-300 bg-clip-text text-transparent`}
+            className={`font-black ${sizeConfig.text} tracking-tight uppercase italic drop-shadow-md text-rainbow-gold`}
           >
             FRESH MONEY EARN
           </span>
           {showTagline && (
-            <div className={`flex items-center gap-1 font-bold text-yellow-300 ${sizeConfig.sub} mt-0.5`}>
-              <span>Fast Service</span>
-              <span className="text-white/60">|</span>
-              <span className="text-amber-400 flex items-center gap-0.5">
-                Lifetime Income <Sparkles className="w-3 h-3 fill-yellow-300 inline" />
+            <div className={`flex items-center gap-1 font-bold ${sizeConfig.sub} mt-0.5`}>
+              <span className="text-[#FF9933]">🇮🇳 भारत</span>
+              <span className="text-white/60">•</span>
+              <span className="text-emerald-300 flex items-center gap-0.5">
+                Lifetime Income <Sparkles className="w-3 h-3 fill-yellow-300 inline text-yellow-300" />
               </span>
             </div>
           )}
@@ -230,26 +239,48 @@ export const FmeLogo: React.FC<FmeLogoProps> = ({
     );
   }
 
-  // 6. Horizontal (Default Navbar & Flipkart Style)
+  // 6. Single Line Variant (Used in Navbar for Crystal Clear Brand & Zero Wrapping)
+  if (variant === 'single-line' || (variant === 'horizontal' && !showTagline)) {
+    return (
+      <div className={`flex items-center gap-1.5 sm:gap-2.5 whitespace-nowrap shrink-0 select-none ${className}`}>
+        {emblem}
+        <div className="flex items-center gap-1 sm:gap-1.5 whitespace-nowrap shrink-0">
+          <span
+            className={`font-black ${sizeConfig.text} tracking-tight italic uppercase text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.85)] whitespace-nowrap`}
+          >
+            FRESH <span className="text-yellow-300">MONEY</span> EARN
+          </span>
+          <span className="px-1 sm:px-1.5 py-0.5 text-[8px] sm:text-[9px] font-black rounded bg-gradient-to-r from-[#FF9933] via-white to-[#138808] text-slate-950 border border-yellow-300 shadow-xs whitespace-nowrap shrink-0">
+            FME
+          </span>
+        </div>
+      </div>
+    );
+  }
+
+  // 7. Horizontal (Default With Tagline)
   return (
     <div className={`flex items-center gap-2.5 sm:gap-3 ${className}`}>
       {emblem}
       <div className="flex flex-col leading-tight">
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-1.5 whitespace-nowrap">
           <span
-            className={`font-black ${sizeConfig.text} tracking-tight text-white drop-shadow-xs italic`}
+            className={`font-black ${sizeConfig.text} tracking-tight italic text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)] whitespace-nowrap`}
           >
-            FRESH MONEY EARN
+            FRESH <span className="text-yellow-300">MONEY</span> EARN
+          </span>
+          <span className="px-1.5 py-0.5 text-[9px] font-black rounded bg-gradient-to-r from-[#FF9933] via-white to-[#138808] text-slate-950 border border-yellow-300 shadow-xs whitespace-nowrap">
+            FME
           </span>
         </div>
         {showTagline && (
-          <div className={`flex items-center gap-1 font-bold text-yellow-300 ${sizeConfig.sub}`}>
-            <span className="text-white/90">Explore</span>
-            <span className="text-[#ffe11b] font-black underline flex items-center gap-0.5">
-              Plus <Sparkles className="w-2.5 h-2.5 fill-yellow-300 text-yellow-300 inline" />
+          <div className={`flex items-center gap-1 font-bold ${sizeConfig.sub}`}>
+            <span className="text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]">Direct Selling</span>
+            <span className="text-yellow-300 font-black underline flex items-center gap-0.5 drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]">
+              100% Legal <Sparkles className="w-2.5 h-2.5 fill-yellow-300 text-yellow-300 inline" />
             </span>
-            <span className="text-white/80 text-[10px] hidden sm:inline ml-1 font-normal">
-              | 3-LEVEL FAST SERVICE
+            <span className="text-sky-100 text-[10px] hidden sm:inline ml-1 font-bold drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]">
+              | 3-LEVEL INSTANT PAYOUT
             </span>
           </div>
         )}

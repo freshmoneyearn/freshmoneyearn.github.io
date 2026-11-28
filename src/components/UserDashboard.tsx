@@ -38,7 +38,7 @@ import {
   Layers,
   Lock,
 } from 'lucide-react';
-import { UserProfile, WithdrawalRequest, Transaction, PlanType, LeaderboardMember, ActivityLogItem } from '../types';
+import { UserProfile, WithdrawalRequest, Transaction, PlanType, LeaderboardMember, ActivityLogItem, IncomeModelType } from '../types';
 import { PLANS, CONTACT_EMAIL, WHATSAPP_NUMBER, OFFICIAL_UPI_ID, OFFICIAL_UPI_NAME } from '../data/plans';
 import {
   requestWithdrawal,
@@ -69,6 +69,9 @@ import { NotificationCenterModal } from './NotificationCenterModal';
 import { PaymentGatewayModal } from './PaymentGatewayModal';
 import { ThankYouModal } from './ThankYouModal';
 import { PendingReferralDashboard } from './PendingReferralDashboard';
+import { FmeCommunityFeed } from './FmeCommunityFeed';
+import { FmeFriendsNetwork } from './FmeFriendsNetwork';
+import { FmeMessengerModal } from './FmeMessengerModal';
 import { useToast } from './Toast';
 
 const AVATAR_PRESETS = [
@@ -106,8 +109,19 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({
   const [activityItems, setActivityItems] = useState<ActivityLogItem[]>([]);
   const [leaderboardMembers, setLeaderboardMembers] = useState<LeaderboardMember[]>([]);
   const [dashboardTab, setDashboardTab] = useState<
-    'overview' | 'transactions' | 'activity' | 'leaderboard' | 'team' | 'idcard'
+    'overview' | 'community' | 'friends' | 'messenger' | 'transactions' | 'activity' | 'leaderboard' | 'team' | 'idcard'
   >('overview');
+  const [messengerOpen, setMessengerOpen] = useState(false);
+  const [messengerTargetId, setMessengerTargetId] = useState<string>('FME_ADMIN');
+
+  // Income Model Preference: 'direct' = Direct Referral Plan (₹65/₹365/₹765), 'level' = 3-Level Team Income Plan
+  const [activeModel, setActiveModel] = useState<IncomeModelType>(user.incomeModel || 'direct');
+
+  useEffect(() => {
+    if (user.incomeModel) {
+      setActiveModel(user.incomeModel);
+    }
+  }, [user.incomeModel]);
 
 
 
@@ -248,6 +262,25 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({
       showToast('त्रुटि हुई', 'अनुरोध भेजने में समस्या आई। कृपया पुनः प्रयास करें।', 'error');
     } finally {
       setWithdrawLoading(false);
+    }
+  };
+
+  const handleToggleIncomeModel = async (newModel: IncomeModelType) => {
+    setActiveModel(newModel);
+    try {
+      const updated = await updateUserProfile(user.userId, { incomeModel: newModel });
+      if (updated) {
+        onRefreshUser(updated);
+        showToast(
+          newModel === 'direct' ? 'डायरेक्ट रेफरल मॉडल सक्रिय!' : '3-लेवल टीम इनकम मॉडल सक्रिय!',
+          newModel === 'direct'
+            ? `आपका डैशबोर्ड अब ₹${planInfo.directCommission} प्रति रेफरल डायरेक्ट पेआउट सिस्टम पर सेट है।`
+            : `आपका डैशबोर्ड अब L1 (₹${planInfo.payoutPerPerson.level1}), L2 (₹${planInfo.payoutPerPerson.level2}), L3 (₹${planInfo.payoutPerPerson.level3}) टीम नेटवर्क पर सेट है।`,
+          'success'
+        );
+      }
+    } catch (err) {
+      console.warn('Income model update error:', err);
     }
   };
 
@@ -473,6 +506,20 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({
                   <strong className="text-amber-600 dark:text-amber-400">सत्यापन प्रक्रिया में (Pending)</strong>
                 )}
               </span>
+              <span>·</span>
+              <button
+                type="button"
+                onClick={() => handleToggleIncomeModel(activeModel === 'direct' ? 'level' : 'direct')}
+                title="क्लिक करके इनकम मॉडल बदलें"
+                className={`px-2 py-0.5 rounded-full text-[10px] font-black cursor-pointer transition-all active:scale-95 flex items-center gap-1 ${
+                  activeModel === 'direct'
+                    ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700'
+                    : 'bg-indigo-100 text-indigo-800 dark:bg-indigo-950 dark:text-indigo-300 border border-indigo-300 dark:border-indigo-700'
+                }`}
+              >
+                <span>{activeModel === 'direct' ? '⚡ डायरेक्ट मॉडल' : '🌳 3-लेवल मॉडल'}</span>
+                <span className="text-[9px] opacity-70 underline">बदलें</span>
+              </button>
             </div>
           </div>
         </div>
@@ -625,7 +672,7 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({
         <button
           type="button"
           onClick={() => setDashboardTab('overview')}
-          className={`flex-1 min-w-[120px] py-2.5 px-3 rounded-xl text-xs font-black flex items-center justify-center gap-2 transition-all cursor-pointer ${
+          className={`flex-1 min-w-[110px] py-2.5 px-3 rounded-xl text-xs font-black flex items-center justify-center gap-2 transition-all cursor-pointer ${
             dashboardTab === 'overview'
               ? 'bg-[#2874f0] text-white shadow-sm'
               : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
@@ -633,6 +680,48 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({
         >
           <TrendingUp className="w-4 h-4" />
           <span>अवलोकन</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setDashboardTab('community')}
+          className={`flex-1 min-w-[145px] py-2.5 px-3 rounded-xl text-xs font-black flex items-center justify-center gap-2 transition-all cursor-pointer ${
+            dashboardTab === 'community'
+              ? 'bg-gradient-to-r from-orange-500 to-amber-500 text-white shadow-sm ring-2 ring-orange-400/50'
+              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+          }`}
+        >
+          <span className="text-sm">🌐</span>
+          <span>कम्युनिटी फ़ीड</span>
+          <span className="px-1.5 py-0.2 rounded-full text-[9px] bg-rose-500 text-white font-black animate-pulse">
+            LIVE
+          </span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setDashboardTab('friends')}
+          className={`flex-1 min-w-[130px] py-2.5 px-3 rounded-xl text-xs font-black flex items-center justify-center gap-2 transition-all cursor-pointer ${
+            dashboardTab === 'friends'
+              ? 'bg-[#2874f0] text-white shadow-sm ring-2 ring-blue-400/50'
+              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+          }`}
+        >
+          <Users className="w-4 h-4 text-blue-300" />
+          <span>दोस्त & नेटवर्क</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            setMessengerTargetId('FME_ADMIN');
+            setMessengerOpen(true);
+          }}
+          className="flex-1 min-w-[130px] py-2.5 px-3 rounded-xl text-xs font-black flex items-center justify-center gap-2 transition-all cursor-pointer bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-300 hover:bg-blue-100 border border-blue-200 dark:border-blue-800"
+        >
+          <MessageCircle className="w-4 h-4 text-blue-500" />
+          <span>मैसेंजर चैट</span>
+          <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping" />
         </button>
 
         <button
@@ -686,14 +775,14 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({
         <button
           type="button"
           onClick={() => setDashboardTab('team')}
-          className={`flex-1 min-w-[120px] py-2.5 px-3 rounded-xl text-xs font-black flex items-center justify-center gap-2 transition-all cursor-pointer ${
+          className={`flex-1 min-w-[130px] py-2.5 px-3 rounded-xl text-xs font-black flex items-center justify-center gap-2 transition-all cursor-pointer ${
             dashboardTab === 'team'
               ? 'bg-[#2874f0] text-white shadow-sm'
               : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
           }`}
         >
-          <Users className="w-4 h-4" />
-          <span>टीम ({l1Count + l2Count + l3Count})</span>
+          {activeModel === 'direct' ? <Sparkles className="w-4 h-4 text-emerald-300" /> : <Users className="w-4 h-4" />}
+          <span>{activeModel === 'direct' ? `डायरेक्ट नेटवर्क (${l1Count})` : `3-लेवल टीम (${l1Count + l2Count + l3Count})`}</span>
         </button>
 
         <button
@@ -709,6 +798,40 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({
           <span>ID कार्ड</span>
         </button>
       </div>
+
+      {/* ============================================================== */}
+      {/* 🌐 TAB: FACEBOOK-STYLE COMMUNITY FEED & MEDIA SHARING */}
+      {/* ============================================================== */}
+      {dashboardTab === 'community' && (
+        <div className="space-y-6 animate-in fade-in duration-200">
+          <FmeCommunityFeed
+            currentUser={user}
+            onOpenMessengerWithUser={(targetId) => {
+              setMessengerTargetId(targetId);
+              setMessengerOpen(true);
+            }}
+            onOpenJoinWithSponsor={(sponsorId) => {
+              navigator.clipboard.writeText(`${window.location.origin}/?ref=${sponsorId}`);
+              showToast('रेफरल लिंक कॉपी हुआ!', `स्पॉन्सर ID ${sponsorId} का लिंक कॉपी हो गया।`, 'success');
+            }}
+          />
+        </div>
+      )}
+
+      {/* ============================================================== */}
+      {/* 👥 TAB: FACEBOOK-STYLE FRIENDS & MEMBER NETWORKING */}
+      {/* ============================================================== */}
+      {dashboardTab === 'friends' && (
+        <div className="space-y-6 animate-in fade-in duration-200">
+          <FmeFriendsNetwork
+            currentUser={user}
+            onOpenMessengerWithUser={(targetId) => {
+              setMessengerTargetId(targetId);
+              setMessengerOpen(true);
+            }}
+          />
+        </div>
+      )}
 
       {/* ============================================================== */}
       {/* 💳 TAB 1: TRANSACTION HISTORY & PAYMENT ACTIVITIES (DEDICATED) */}
@@ -822,119 +945,417 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({
       )}
 
       {/* ============================================================== */}
-      {/* 👥 TAB 2: MY DOWNLINE TEAM (3-LEVEL TEAM BREAKDOWN & EXPLORER) */}
+      {/* 👥 TAB 2: REFERRAL SYSTEM & TEAM NETWORK (CUSTOM BY MODEL)     */}
       {/* ============================================================== */}
       {dashboardTab === 'team' && (
         <div className="space-y-8 animate-in fade-in duration-200">
-          {/* 3-LEVEL Team Performance Breakdown */}
-          <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs">
-            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 mb-6">
-              <div>
-                <h2 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white">
-                  आपकी 3 LEVEL टीम व कमाई विश्लेषण
-                </h2>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  कमीशन दर: ₹{planInfo.payoutPerPerson.level1} (L1), ₹{planInfo.payoutPerPerson.level2} (L2), ₹{planInfo.payoutPerPerson.level3} (L3)
-                </p>
-              </div>
-              <div className="flex items-center gap-2">
-                <div className="text-xs font-bold px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
-                  कुल टीम: {l1Count + l2Count + l3Count} सदस्य
+          {activeModel === 'direct' ? (
+            /* ==================================================== */
+            /* ⚡ DIRECT REFERRAL MODEL SYSTEM                      */
+            /* ==================================================== */
+            <div className="space-y-6">
+              {/* Direct Referral Hub Header */}
+              <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border-2 border-emerald-400/80 dark:border-emerald-700/60 shadow-sm space-y-4">
+                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center font-black shadow-md shrink-0">
+                      <Sparkles className="w-6 h-6 text-yellow-300" />
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full bg-emerald-600 text-white">
+                          ⚡ डायरेक्ट रेफरल सिस्टम
+                        </span>
+                        <span className="text-xs font-bold text-slate-500">
+                          पेआउट दर: ₹{planInfo.directCommission} / सफल रेफरल
+                        </span>
+                      </div>
+                      <h2 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white mt-0.5">
+                        आपका डायरेक्ट रेफरल नेटवर्क (Direct Sponsored Network)
+                      </h2>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2 self-stretch sm:self-auto justify-between sm:justify-end">
+                    <button
+                      type="button"
+                      onClick={() => handleToggleIncomeModel('level')}
+                      className="px-3.5 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 font-bold text-xs flex items-center gap-1.5 cursor-pointer border border-indigo-200 dark:border-indigo-800 transition-colors"
+                      title="3-लेवल टीम मॉडल पर स्विच करें"
+                    >
+                      <Users className="w-3.5 h-3.5" />
+                      <span>🌳 3-लेवल मॉडल देखें</span>
+                    </button>
+                    {(user.plan === '500' || user.plan === '1000') && (
+                      <button
+                        type="button"
+                        onClick={handleExportDownlineCSV}
+                        className="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold text-xs flex items-center gap-1 cursor-pointer"
+                      >
+                        <Download className="w-3.5 h-3.5" />
+                        <span>CSV</span>
+                      </button>
+                    )}
+                  </div>
                 </div>
-                {(user.plan === '500' || user.plan === '1000') && (
-                  <button
-                    type="button"
-                    onClick={handleExportDownlineCSV}
-                    className="px-3 py-1 rounded-xl bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 font-bold text-xs flex items-center gap-1 cursor-pointer"
-                  >
-                    <Download className="w-3.5 h-3.5" />
-                    <span>CSV</span>
-                  </button>
+
+                <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                  इस मॉडल में आपके सीधे स्पॉन्सर लिंक से जुड़ने वाले प्रत्येक सदस्य पर आपको सीधे ₹{planInfo.directCommission} का इंस्टेंट पेआउट मिलता है। कोई स्तर सीमा नहीं — जितने अधिक डायरेक्ट रेफरल्स, उतनी बड़ी कमाई!
+                </p>
+
+                {/* Direct Stats Cards */}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
+                  <div className="p-4 rounded-2xl bg-emerald-50/80 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60">
+                    <div className="text-[11px] font-bold text-emerald-800 dark:text-emerald-300 uppercase">
+                      कुल डायरेक्ट मेंबर्स
+                    </div>
+                    <div className="text-2xl font-black text-slate-900 dark:text-white mt-1">
+                      {l1Count} <span className="text-xs font-semibold text-slate-500">सदस्य</span>
+                    </div>
+                    <div className="text-[10px] text-emerald-700 dark:text-emerald-400 mt-1">
+                      सीधे आपके लिंक से पंजीकृत
+                    </div>
+                  </div>
+
+                  <div className="p-4 rounded-2xl bg-blue-50/80 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800/60">
+                    <div className="text-[11px] font-bold text-blue-800 dark:text-blue-300 uppercase">
+                      कुल डायरेक्ट कमाई
+                    </div>
+                    <div className="text-2xl font-black text-emerald-600 dark:text-emerald-400 mt-1">
+                      ₹{(user.directReferralIncome || l1Income).toLocaleString('en-IN')}
+                    </div>
+                    <div className="text-[10px] text-blue-700 dark:text-blue-400 mt-1">
+                      सफलतापूर्वक अर्जित पेआउट
+                    </div>
+                  </div>
+
+                  <div className="p-4 rounded-2xl bg-amber-50/80 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60">
+                    <div className="text-[11px] font-bold text-amber-800 dark:text-amber-300 uppercase">
+                      आपका डायरेक्ट कमीशन दर
+                    </div>
+                    <div className="text-2xl font-black text-amber-700 dark:text-amber-400 mt-1">
+                      ₹{planInfo.directCommission}
+                    </div>
+                    <div className="text-[10px] text-amber-800 dark:text-amber-300 mt-1">
+                      प्रति एक्टिवेशन सीधा आपके UPI में
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Direct Earnings Target Matrix (Scaling Calculator) */}
+              <div className="p-6 rounded-3xl bg-gradient-to-br from-slate-900 to-indigo-950 text-white shadow-md space-y-4 border border-indigo-700/50">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Award className="w-5 h-5 text-yellow-400" />
+                    <h3 className="text-base font-black tracking-tight">डायरेक्ट रेफरल कमाई का लक्ष्य व क्षमता</h3>
+                  </div>
+                  <span className="text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full bg-yellow-400 text-slate-950">
+                    कमीशन ₹{planInfo.directCommission}
+                  </span>
+                </div>
+                <p className="text-xs text-blue-200">
+                  हर महीने अपने डायरेक्ट रेफरल्स का लक्ष्य तय करें और अपनी मासिक कमाई को कई गुना बढ़ाएं:
+                </p>
+
+                <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 text-center">
+                  {[5, 10, 25, 50, 100].map((count) => {
+                    const potential = count * planInfo.directCommission;
+                    const isReached = l1Count >= count;
+                    return (
+                      <div
+                        key={count}
+                        className={`p-3 rounded-2xl border transition-all ${
+                          isReached
+                            ? 'bg-emerald-600/30 border-emerald-400 ring-2 ring-emerald-400/40'
+                            : 'bg-white/5 border-white/10 hover:border-white/20'
+                        }`}
+                      >
+                        <div className="text-xs font-bold text-blue-200">{count} डायरेक्ट्स</div>
+                        <div className="text-base sm:text-lg font-black text-yellow-300 mt-1">
+                          ₹{potential.toLocaleString('en-IN')}
+                        </div>
+                        <div className="text-[9px] text-slate-400 mt-0.5">
+                          {isReached ? 'लक्ष्य पूरा ✓' : `अभी ${count - l1Count} बाकी`}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Direct Sponsored Members List */}
+              <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-4">
+                  <div>
+                    <h3 className="text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
+                      <Users className="w-4 h-4 text-emerald-600" />
+                      <span>आपके डायरेक्ट स्पॉन्सर्ड मेंबर्स (Direct Sponsored List)</span>
+                    </h3>
+                    <p className="text-xs text-slate-500">
+                      जो मेंबर्स सीधे आपकी FME ID ({user.userId}) को स्पॉन्सर चुनकर जुड़े हैं
+                    </p>
+                  </div>
+                  <div className="text-xs font-bold text-slate-500">
+                    कुल: {downlineReport.level1.length} मेंबर्स
+                  </div>
+                </div>
+
+                {downlineReport.level1.length === 0 ? (
+                  <div className="text-center py-10 px-4 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-dashed border-slate-200 dark:border-slate-700 space-y-3">
+                    <div className="w-12 h-12 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mx-auto">
+                      <Sparkles className="w-6 h-6" />
+                    </div>
+                    <h4 className="text-sm font-black text-slate-800 dark:text-slate-200">
+                      अभी तक कोई डायरेक्ट मेंबर नहीं जुड़ा है
+                    </h4>
+                    <p className="text-xs text-slate-500 max-w-md mx-auto">
+                      अपना डायरेक्ट रेफरल लिंक Telegram व WhatsApp पर शेयर करें। पहले ही मेंबर के जुड़ने पर आपको <strong>₹{planInfo.directCommission}</strong> का सीधा पेआउट मिलेगा!
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setSocialShareOpen(true)}
+                      className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs inline-flex items-center gap-1.5 cursor-pointer shadow-sm transition-transform active:scale-95"
+                    >
+                      <Share2 className="w-3.5 h-3.5" />
+                      <span>रेफरल लिंक अभी शेयर करें</span>
+                    </button>
+                  </div>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-xs text-left">
+                      <thead>
+                        <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-500 font-bold uppercase text-[10px]">
+                          <th className="py-2.5 px-3">सदस्य</th>
+                          <th className="py-2.5 px-3">FME ID</th>
+                          <th className="py-2.5 px-3">प्लान</th>
+                          <th className="py-2.5 px-3">स्थिति</th>
+                          <th className="py-2.5 px-3 text-right">डायरेक्ट पेआउट</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                        {downlineReport.level1.map((m) => (
+                          <tr key={m.userId} className="hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                            <td className="py-3 px-3">
+                              <div className="font-bold text-slate-900 dark:text-white">{m.name}</div>
+                              <div className="text-[10px] text-slate-400">@{m.username}</div>
+                            </td>
+                            <td className="py-3 px-3 font-mono font-bold text-emerald-600 dark:text-emerald-400">
+                              {m.userId}
+                            </td>
+                            <td className="py-3 px-3">
+                              <span className="px-2 py-0.5 rounded text-[10px] font-black bg-blue-50 dark:bg-blue-950 text-blue-700 dark:text-blue-300">
+                                ₹{m.plan}
+                              </span>
+                            </td>
+                            <td className="py-3 px-3">
+                              {m.planStatus === 'active' ? (
+                                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
+                                  ✓ मान्य व स्वीकृत
+                                </span>
+                              ) : m.planStatus === 'rejected' ? (
+                                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300">
+                                  ❌ अस्वीकृत
+                                </span>
+                              ) : (
+                                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300">
+                                  ⏳ सत्यापन बाकी
+                                </span>
+                              )}
+                            </td>
+                            <td className="py-3 px-3 text-right">
+                              {m.planStatus === 'active' ? (
+                                <span className="font-black text-emerald-600 dark:text-emerald-400">
+                                  +₹{m.commissionEarnedForUser || planInfo.directCommission}
+                                </span>
+                              ) : m.planStatus === 'rejected' ? (
+                                <div>
+                                  <span className="font-bold text-red-600 dark:text-red-400 text-[11px] block">
+                                    ₹0 (कमीशन रद्द)
+                                  </span>
+                                  <span
+                                    className="text-[9px] text-red-500 max-w-[130px] truncate block ml-auto"
+                                    title={m.rejectionReason || 'एडमिन द्वारा अस्वीकृत'}
+                                  >
+                                    कारण: {m.rejectionReason || 'अमान्य पेमेंट/प्रूफ'}
+                                  </span>
+                                </div>
+                              ) : (
+                                <div>
+                                  <span className="font-bold text-amber-600 dark:text-amber-400 text-[11px] block">
+                                    पेंडिंग (₹{planInfo.directCommission})
+                                  </span>
+                                  <span className="text-[9px] text-slate-400 block">
+                                    अप्रूव होने पर जुड़ेगा
+                                  </span>
+                                </div>
+                              )}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
                 )}
               </div>
-            </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              {/* Level 1 */}
-              <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-2">
+              {/* Secondary 3-Level Overview Peek */}
+              <div className="p-6 rounded-3xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-4">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-black uppercase text-emerald-700 dark:text-emerald-400">
-                    LEVEL 1 (डायरेक्ट रेफ़रल)
-                  </span>
-                  <span className="text-xs font-bold text-slate-500">₹{planInfo.payoutPerPerson.level1}/मेंबर</span>
-                </div>
-                <div className="flex items-baseline justify-between pt-1">
-                  <div>
-                    <span className="text-2xl font-black text-slate-900 dark:text-white">{l1Count}</span>
-                    <span className="text-xs text-slate-500 ml-1">मेंबर्स</span>
+                  <div className="flex items-center gap-2">
+                    <Users className="w-4 h-4 text-indigo-600" />
+                    <h3 className="text-sm font-black text-slate-900 dark:text-white">
+                      3-लेवल टीम का नेटवर्क ट्री विश्लेषण (Team Network Peek)
+                    </h3>
                   </div>
-                  <div className="text-right">
-                    <div className="text-xs text-slate-500">कुल कमाई</div>
-                    <div className="text-base font-black text-emerald-600 dark:text-emerald-400">
-                      ₹{l1Income.toLocaleString('en-IN')}
-                    </div>
-                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleToggleIncomeModel('level')}
+                    className="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
+                  >
+                    3-लेवल मोड में जाएं →
+                  </button>
                 </div>
-              </div>
-
-              {/* Level 2 */}
-              <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-black uppercase text-emerald-700 dark:text-emerald-400">
-                    LEVEL 2 (सेकंड टीम)
-                  </span>
-                  <span className="text-xs font-bold text-slate-500">₹{planInfo.payoutPerPerson.level2}/मेंबर</span>
-                </div>
-                <div className="flex items-baseline justify-between pt-1">
-                  <div>
-                    <span className="text-2xl font-black text-slate-900 dark:text-white">{l2Count}</span>
-                    <span className="text-xs text-slate-500 ml-1">मेंबर्स</span>
-                  </div>
-                  <div className="text-right">
-                    <div className="text-xs text-slate-500">कुल कमाई</div>
-                    <div className="text-base font-black text-emerald-600 dark:text-emerald-400">
-                      ₹{l2Income.toLocaleString('en-IN')}
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Level 3 */}
-              <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-black uppercase text-emerald-700 dark:text-emerald-400">
-                    LEVEL 3 (थर्ड लेवल पैसिव)
-                  </span>
-                  <span className="text-xs font-bold text-slate-500">₹{planInfo.payoutPerPerson.level3}/मेंबर</span>
-                </div>
-                <div className="flex items-baseline justify-between pt-1">
-                  <div>
-                    <span className="text-2xl font-black text-slate-900 dark:text-white">{l3Count}</span>
-                    <span className="text-xs text-slate-500 ml-1">मेंबर्स</span>
-                  </div>
-                  <div className="text-right">
-                    <div className="text-xs text-slate-500">कुल कमाई</div>
-                    <div className="text-base font-black text-emerald-600 dark:text-emerald-400">
-                      ₹{l3Income.toLocaleString('en-IN')}
-                    </div>
-                  </div>
-                </div>
+                <ReferralEarningsChart
+                  level1Count={l1Count}
+                  level1Income={l1Income}
+                  level2Count={l2Count}
+                  level2Income={l2Income}
+                  level3Count={l3Count}
+                  level3Income={l3Income}
+                />
               </div>
             </div>
-          </div>
+          ) : (
+            /* ==================================================== */
+            /* 🌳 3-LEVEL TEAM INCOME MODEL SYSTEM                  */
+            /* ==================================================== */
+            <div className="space-y-8">
+              {/* 3-LEVEL Team Performance Breakdown */}
+              <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border-2 border-indigo-400/80 dark:border-indigo-700/60 shadow-xs">
+                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 mb-6">
+                  <div>
+                    <div className="flex items-center gap-2 mb-1">
+                      <span className="text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full bg-indigo-600 text-white">
+                        🌳 3-लेवल टीम इनकम सिस्टम
+                      </span>
+                    </div>
+                    <h2 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white">
+                      आपकी 3 LEVEL टीम व पैसिव रॉयल्टी विश्लेषण
+                    </h2>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                      कमीशन दर: ₹{planInfo.payoutPerPerson.level1} (L1), ₹{planInfo.payoutPerPerson.level2} (L2), ₹{planInfo.payoutPerPerson.level3} (L3)
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => handleToggleIncomeModel('direct')}
+                      className="px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 font-bold text-xs flex items-center gap-1.5 cursor-pointer border border-emerald-200 dark:border-emerald-800 transition-colors"
+                      title="डायरेक्ट रेफरल मॉडल पर स्विच करें"
+                    >
+                      <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
+                      <span>⚡ डायरेक्ट मॉडल देखें</span>
+                    </button>
+                    <div className="text-xs font-bold px-3 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
+                      कुल टीम: {l1Count + l2Count + l3Count} सदस्य
+                    </div>
+                    {(user.plan === '500' || user.plan === '1000') && (
+                      <button
+                        type="button"
+                        onClick={handleExportDownlineCSV}
+                        className="px-3 py-1 rounded-xl bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 font-bold text-xs flex items-center gap-1 cursor-pointer"
+                      >
+                        <Download className="w-3.5 h-3.5" />
+                        <span>CSV</span>
+                      </button>
+                    )}
+                  </div>
+                </div>
 
-          {/* 📊 RECHARTS VISUALIZATION: Bar Chart showing Referrals & Earnings across 3 Levels */}
-          <ReferralEarningsChart
-            level1Count={l1Count}
-            level1Income={l1Income}
-            level2Count={l2Count}
-            level2Income={l2Income}
-            level3Count={l3Count}
-            level3Income={l3Income}
-          />
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  {/* Level 1 */}
+                  <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-black uppercase text-emerald-700 dark:text-emerald-400">
+                        LEVEL 1 (डायरेक्ट रेफ़रल)
+                      </span>
+                      <span className="text-xs font-bold text-slate-500">₹{planInfo.payoutPerPerson.level1}/मेंबर</span>
+                    </div>
+                    <div className="flex items-baseline justify-between pt-1">
+                      <div>
+                        <span className="text-2xl font-black text-slate-900 dark:text-white">{l1Count}</span>
+                        <span className="text-xs text-slate-500 ml-1">मेंबर्स</span>
+                      </div>
+                      <div className="text-right">
+                        <div className="text-xs text-slate-500">कुल कमाई</div>
+                        <div className="text-base font-black text-emerald-600 dark:text-emerald-400">
+                          ₹{l1Income.toLocaleString('en-IN')}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
 
-          {/* 👥 DOWNLINE EXPLORER: Who Joined Under This User Across Levels 1, 2, 3 */}
-          <DownlineExplorer downline={downlineReport} />
+                  {/* Level 2 */}
+                  <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-black uppercase text-indigo-700 dark:text-indigo-400">
+                        LEVEL 2 (सेकंड टीम)
+                      </span>
+                      <span className="text-xs font-bold text-slate-500">₹{planInfo.payoutPerPerson.level2}/मेंबर</span>
+                    </div>
+                    <div className="flex items-baseline justify-between pt-1">
+                      <div>
+                        <span className="text-2xl font-black text-slate-900 dark:text-white">{l2Count}</span>
+                        <span className="text-xs text-slate-500 ml-1">मेंबर्स</span>
+                      </div>
+                      <div className="text-right">
+                        <div className="text-xs text-slate-500">कुल कमाई</div>
+                        <div className="text-base font-black text-indigo-600 dark:text-indigo-400">
+                          ₹{l2Income.toLocaleString('en-IN')}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Level 3 */}
+                  <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-black uppercase text-purple-700 dark:text-purple-400">
+                        LEVEL 3 (थर्ड लेवल पैसिव)
+                      </span>
+                      <span className="text-xs font-bold text-slate-500">₹{planInfo.payoutPerPerson.level3}/मेंबर</span>
+                    </div>
+                    <div className="flex items-baseline justify-between pt-1">
+                      <div>
+                        <span className="text-2xl font-black text-slate-900 dark:text-white">{l3Count}</span>
+                        <span className="text-xs text-slate-500 ml-1">मेंबर्स</span>
+                      </div>
+                      <div className="text-right">
+                        <div className="text-xs text-slate-500">कुल कमाई</div>
+                        <div className="text-base font-black text-purple-600 dark:text-purple-400">
+                          ₹{l3Income.toLocaleString('en-IN')}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* 📊 RECHARTS VISUALIZATION: Bar Chart showing Referrals & Earnings across 3 Levels */}
+              <ReferralEarningsChart
+                level1Count={l1Count}
+                level1Income={l1Income}
+                level2Count={l2Count}
+                level2Income={l2Income}
+                level3Count={l3Count}
+                level3Income={l3Income}
+              />
+
+              {/* 👥 DOWNLINE EXPLORER: Who Joined Under This User Across Levels 1, 2, 3 */}
+              <DownlineExplorer downline={downlineReport} />
+            </div>
+          )}
         </div>
       )}
 
@@ -983,11 +1404,98 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({
       {/* ============================================================== */}
       {/* 🏠 TAB 4: GENERAL DASHBOARD OVERVIEW (DEFAULT VIEW) */}
       {/* ============================================================== */}
+      {/* ============================================================== */}
+      {/* 🏠 TAB 4: GENERAL DASHBOARD OVERVIEW (DEFAULT VIEW) */}
+      {/* ============================================================== */}
       {dashboardTab === 'overview' && (
         <div className="space-y-8 animate-in fade-in duration-200">
+          {/* 🎯 ACTIVE INCOME MODEL CONTROL BANNER */}
+          <div
+            className={`p-4 sm:p-5 rounded-3xl border-2 transition-all shadow-md ${
+              activeModel === 'direct'
+                ? 'bg-gradient-to-r from-emerald-500/10 via-teal-500/10 to-sky-500/10 dark:from-emerald-950/40 dark:to-slate-900 border-emerald-400 dark:border-emerald-600'
+                : 'bg-gradient-to-r from-indigo-500/10 via-purple-500/10 to-blue-500/10 dark:from-indigo-950/40 dark:to-slate-900 border-indigo-400 dark:border-indigo-600'
+            }`}
+          >
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <div
+                  className={`w-12 h-12 rounded-2xl flex items-center justify-center font-black shadow-sm shrink-0 ${
+                    activeModel === 'direct'
+                      ? 'bg-emerald-600 text-white'
+                      : 'bg-indigo-600 text-white'
+                  }`}
+                >
+                  {activeModel === 'direct' ? (
+                    <Sparkles className="w-6 h-6 text-yellow-300" />
+                  ) : (
+                    <Users className="w-6 h-6 text-white" />
+                  )}
+                </div>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <span
+                      className={`text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full ${
+                        activeModel === 'direct'
+                          ? 'bg-emerald-600 text-white'
+                          : 'bg-indigo-600 text-white'
+                      }`}
+                    >
+                      {activeModel === 'direct'
+                        ? '⚡ डायरेक्ट रेफरल मॉडल सक्रिय'
+                        : '🌳 3-लेवल टीम इनकम मॉडल सक्रिय'}
+                    </span>
+                    <span className="text-xs font-bold text-slate-500 dark:text-slate-400">
+                      प्लान: ₹{planInfo.price} ({planInfo.name})
+                    </span>
+                  </div>
+                  <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white mt-1">
+                    {activeModel === 'direct'
+                      ? `प्रत्येक डायरेक्ट रेफरल पर ₹${planInfo.directCommission} का सीधा इंस्टेंट पेआउट!`
+                      : `3 स्तरों (L1: ₹${planInfo.payoutPerPerson.level1}, L2: ₹${planInfo.payoutPerPerson.level2}, L3: ₹${planInfo.payoutPerPerson.level3}) से लगातार पैसिव टीम रॉयल्टी!`}
+                  </h2>
+                  <p className="text-xs text-slate-600 dark:text-slate-300">
+                    {activeModel === 'direct'
+                      ? `आपका डैशबोर्ड डायरेक्ट स्पॉन्सरिंग और ₹${planInfo.directCommission} पेआउट्स पर केंद्रित है।`
+                      : 'आपका डैशबोर्ड 3-लेवल टीम नेटवर्क ट्री और मल्टी-टीयर पैसिव फ्लो पर केंद्रित है।'}
+                  </p>
+                </div>
+              </div>
+
+              {/* Quick Toggle Switcher */}
+              <div className="flex items-center gap-1.5 p-1 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 self-stretch sm:self-auto justify-between sm:justify-end shadow-2xs">
+                <button
+                  type="button"
+                  onClick={() => handleToggleIncomeModel('direct')}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-black transition-all flex items-center gap-1.5 cursor-pointer ${
+                    activeModel === 'direct'
+                      ? 'bg-emerald-600 text-white shadow-xs'
+                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                  }`}
+                >
+                  <Sparkles className="w-3.5 h-3.5" />
+                  <span>⚡ डायरेक्ट रेफरल</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => handleToggleIncomeModel('level')}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-black transition-all flex items-center gap-1.5 cursor-pointer ${
+                    activeModel === 'level'
+                      ? 'bg-indigo-600 text-white shadow-xs'
+                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                  }`}
+                >
+                  <Users className="w-3.5 h-3.5" />
+                  <span>🌳 3-लेवल टीम</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
           {/* Financial Overview Cards (4 Grid) */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {/* Wallet Balance */}
+            {/* 1. Wallet Balance */}
             <div className="p-5 rounded-2xl bg-gradient-to-br from-emerald-600 to-teal-700 text-white shadow-md space-y-2">
               <div className="flex items-center justify-between text-xs font-semibold opacity-90">
                 <span>उपलब्ध वॉलेट बैलेंस</span>
@@ -1009,43 +1517,81 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({
               </div>
             </div>
 
-            {/* Direct Referrals Income (Instant Payout) */}
-            <div
-              onClick={() => setDashboardTab('transactions')}
-              className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs space-y-2 cursor-pointer hover:border-[#2874f0] transition-colors group"
-            >
-              <div className="flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-slate-400">
-                <span>डायरेक्ट रेफरल कमाई</span>
-                <Sparkles className="w-4 h-4 text-amber-500" />
+            {/* 2. Direct Referrals Income OR 3-Level Team Income */}
+            {activeModel === 'direct' ? (
+              <div
+                onClick={() => setDashboardTab('transactions')}
+                className="p-5 rounded-2xl bg-white dark:bg-slate-900 border-2 border-emerald-400/80 dark:border-emerald-700/60 shadow-xs space-y-2 cursor-pointer hover:border-emerald-500 transition-colors group"
+              >
+                <div className="flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-slate-400">
+                  <span className="font-bold text-emerald-700 dark:text-emerald-300">⚡ डायरेक्ट रेफरल कमाई</span>
+                  <Sparkles className="w-4 h-4 text-emerald-600" />
+                </div>
+                <div className="text-2xl sm:text-3xl font-black text-emerald-600 dark:text-emerald-400 group-hover:scale-102 transition-transform">
+                  ₹{(user.directReferralIncome || l1Income).toLocaleString('en-IN')}
+                </div>
+                <div className="text-xs text-emerald-700 dark:text-emerald-300 pt-1 font-semibold flex items-center justify-between">
+                  <span>₹{planInfo.directCommission} प्रति मेंबर पेआउट</span>
+                  <ChevronRight className="w-3.5 h-3.5" />
+                </div>
               </div>
-              <div className="text-2xl sm:text-3xl font-black text-emerald-600 dark:text-emerald-400 group-hover:scale-102 transition-transform">
-                ₹{(user.directReferralIncome || l1Income).toLocaleString('en-IN')}
+            ) : (
+              <div
+                onClick={() => setDashboardTab('team')}
+                className="p-5 rounded-2xl bg-white dark:bg-slate-900 border-2 border-indigo-400/80 dark:border-indigo-700/60 shadow-xs space-y-2 cursor-pointer hover:border-indigo-500 transition-colors group"
+              >
+                <div className="flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-slate-400">
+                  <span className="font-bold text-indigo-700 dark:text-indigo-300">🌳 3-लेवल कुल टीम कमाई</span>
+                  <Users className="w-4 h-4 text-indigo-600" />
+                </div>
+                <div className="text-2xl sm:text-3xl font-black text-indigo-600 dark:text-indigo-400 group-hover:scale-102 transition-transform">
+                  ₹{(l1Income + l2Income + l3Income).toLocaleString('en-IN')}
+                </div>
+                <div className="text-xs text-indigo-700 dark:text-indigo-300 pt-1 font-semibold flex items-center justify-between">
+                  <span>L1 + L2 + L3 संयुक्त</span>
+                  <ChevronRight className="w-3.5 h-3.5" />
+                </div>
               </div>
-              <div className="text-xs text-blue-600 dark:text-blue-400 pt-1 font-semibold flex items-center justify-between">
-                <span>₹65 / ₹365 / ₹765 पेआउट्स</span>
-                <ChevronRight className="w-3.5 h-3.5" />
-              </div>
-            </div>
+            )}
 
-            {/* Total Earned */}
-            <div
-              onClick={() => setDashboardTab('transactions')}
-              className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs space-y-2 cursor-pointer hover:border-[#2874f0] transition-colors group"
-            >
-              <div className="flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-slate-400">
-                <span>कुल जीवनकाल कमाई (Lifetime)</span>
-                <TrendingUp className="w-4 h-4 text-emerald-600" />
+            {/* 3. Direct Members Count OR 3-Level Total Team */}
+            {activeModel === 'direct' ? (
+              <div
+                onClick={() => setDashboardTab('team')}
+                className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs space-y-2 cursor-pointer hover:border-[#2874f0] transition-colors group"
+              >
+                <div className="flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-slate-400">
+                  <span>डायरेक्ट रेफरल सदस्य</span>
+                  <Users className="w-4 h-4 text-blue-600" />
+                </div>
+                <div className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white group-hover:scale-102 transition-transform">
+                  {l1Count} <span className="text-sm font-normal text-slate-500">सदस्य</span>
+                </div>
+                <div className="text-xs text-blue-600 dark:text-blue-400 pt-1 font-semibold flex items-center justify-between">
+                  <span>डायरेक्ट स्पॉन्सर्ड लिस्ट</span>
+                  <ChevronRight className="w-3.5 h-3.5" />
+                </div>
               </div>
-              <div className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white group-hover:scale-102 transition-transform">
-                ₹{user.totalEarned.toLocaleString('en-IN')}
+            ) : (
+              <div
+                onClick={() => setDashboardTab('team')}
+                className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs space-y-2 cursor-pointer hover:border-[#2874f0] transition-colors group"
+              >
+                <div className="flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-slate-400">
+                  <span>3-लेवल कुल टीम आकार</span>
+                  <Users className="w-4 h-4 text-purple-600" />
+                </div>
+                <div className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white group-hover:scale-102 transition-transform">
+                  {l1Count + l2Count + l3Count} <span className="text-sm font-normal text-slate-500">सदस्य</span>
+                </div>
+                <div className="text-xs text-blue-600 dark:text-blue-400 pt-1 font-semibold flex items-center justify-between">
+                  <span>L1:{l1Count} · L2:{l2Count} · L3:{l3Count}</span>
+                  <ChevronRight className="w-3.5 h-3.5" />
+                </div>
               </div>
-              <div className="text-xs text-blue-600 dark:text-blue-400 pt-1 font-semibold flex items-center justify-between">
-                <span>इतिहास देखें</span>
-                <ChevronRight className="w-3.5 h-3.5" />
-              </div>
-            </div>
+            )}
 
-            {/* Total Withdrawn */}
+            {/* 4. Total Withdrawn */}
             <div
               onClick={() => setDashboardTab('transactions')}
               className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs space-y-2 cursor-pointer hover:border-[#2874f0] transition-colors group"
@@ -1717,6 +2263,13 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({
         isOpen={notificationModalOpen}
         onClose={() => setNotificationModalOpen(false)}
         currentUser={user}
+      />
+      {/* 💬 FACEBOOK-STYLE 1-ON-1 MESSENGER MODAL (Friends & Admin) */}
+      <FmeMessengerModal
+        isOpen={messengerOpen}
+        onClose={() => setMessengerOpen(false)}
+        currentUser={user}
+        initialTargetUserId={messengerTargetId}
       />
     </div>
   );

@@ -4,16 +4,11 @@
  */
 
 import React, { useState, useEffect } from 'react';
-import { Navbar } from './components/Navbar';
+import { Navbar, InfoModalType } from './components/Navbar';
 import { Hero } from './components/Hero';
-import { NoticeBanner } from './components/NoticeBanner';
-import { PosterArticleSlide } from './components/PosterArticleSlide';
-import { PlansSection } from './components/PlansSection';
-import { TopEarnersSection } from './components/TopEarnersSection';
-import { IncomeCalculator } from './components/IncomeCalculator';
-import { HowItWorks } from './components/HowItWorks';
-import { FaqSection } from './components/FaqSection';
-import { ContactSection } from './components/ContactSection';
+import { ImportantUpdatePlanSlider } from './components/ImportantUpdatePlanSlider';
+import { FeaturePopupModal, PopupFeatureType } from './components/FeaturePopupModal';
+import { ForcePasswordChangeModal } from './components/ForcePasswordChangeModal';
 import { Footer } from './components/Footer';
 import { AuthModal } from './components/AuthModal';
 import { UserDashboard } from './components/UserDashboard';
@@ -26,11 +21,9 @@ import {
   GovernmentRulesModal,
   DisclaimerModal,
 } from './components/InfoModals';
-import { InfoModalType } from './components/Navbar';
 import { PublicCardModal } from './components/PublicCardModal';
 import { PaymentGatewayModal } from './components/PaymentGatewayModal';
 import { ThankYouModal } from './components/ThankYouModal';
-import { FmeCommunityFeed } from './components/FmeCommunityFeed';
 import { FmeMessengerModal } from './components/FmeMessengerModal';
 import { MessageCircle } from 'lucide-react';
 import { PlanType, UserProfile } from './types';
@@ -66,8 +59,11 @@ export default function App() {
 
   const [currentView, setCurrentView] = useState<'home' | 'dashboard' | 'admin'>('home');
   const [authModalOpen, setAuthModalOpen] = useState(false);
-  const [authModalMode, setAuthModalMode] = useState<'login' | 'register'>('login');
+  const [authModalMode, setAuthModalMode] = useState<'login' | 'register' | 'sponsor_join'>('login');
   const [selectedPlanForAuth, setSelectedPlanForAuth] = useState<PlanType>('500');
+
+  // Extra Features Popup Modal (Plans comparison, Top Earners, Community, Calculator, How It Works, FAQ, Contact, etc.)
+  const [activePopupFeature, setActivePopupFeature] = useState<PopupFeatureType | null>(null);
 
   // Digital ID Card Public Search & View Modal
   const [publicCardModalOpen, setPublicCardModalOpen] = useState(false);
@@ -76,6 +72,8 @@ export default function App() {
   // Payment Gateway & Thank You Celebration
   const [paymentGatewayOpen, setPaymentGatewayOpen] = useState(false);
   const [paymentGatewayPlan, setPaymentGatewayPlan] = useState<PlanType>('500');
+  const [pendingUtr, setPendingUtr] = useState('');
+  const [pendingProofDataUrl, setPendingProofDataUrl] = useState('');
   const [thankYouOpen, setThankYouOpen] = useState(false);
   const [thankYouData, setThankYouData] = useState<{
     plan: PlanType;
@@ -165,7 +163,18 @@ export default function App() {
     setIsDark((prev) => !prev);
   };
 
-  const handleOpenAuth = (mode: 'login' | 'register' = 'login', planId: PlanType = '500') => {
+  const handleOpenAuth = (mode: 'login' | 'register' | 'sponsor_join' = 'login', planId: PlanType = '500') => {
+    // Strict Auth Isolation: Never show Login or Self-Registration to a logged-in user
+    if (currentUser) {
+      if (mode === 'sponsor_join') {
+        setAuthModalMode('sponsor_join');
+        setSelectedPlanForAuth(planId);
+        setAuthModalOpen(true);
+      } else {
+        setCurrentView('dashboard');
+      }
+      return;
+    }
     setAuthModalMode(mode);
     setSelectedPlanForAuth(planId);
     setAuthModalOpen(true);
@@ -205,17 +214,17 @@ export default function App() {
         amount: planAmounts[details.plan],
         txRef: details.utrNumber || `FME-PAY-${Date.now()}`,
       });
+      setPaymentGatewayOpen(false);
+      setThankYouOpen(true);
     } else {
-      setThankYouData({
-        plan: details.plan,
-        fmeId: 'FME-REGISTRATION-PENDING',
-        amount: planAmounts[details.plan],
-        txRef: details.utrNumber || `FME-PAY-${Date.now()}`,
-      });
+      // New visitor submitted -> close payment gateway & open Login / Register / Join popup
+      if (details.utrNumber) setPendingUtr(details.utrNumber);
+      if (details.proofDataUrl) setPendingProofDataUrl(details.proofDataUrl);
+      setPaymentGatewayOpen(false);
+      setSelectedPlanForAuth(details.plan);
+      setAuthModalMode('register');
+      setAuthModalOpen(true);
     }
-
-    setPaymentGatewayOpen(false);
-    setThankYouOpen(true);
   };
 
 
@@ -240,26 +249,13 @@ export default function App() {
     setCurrentSessionUser(updatedUser);
   };
 
-  const handleScrollToCalculator = () => {
-    if (currentView !== 'home') {
-      setCurrentView('home');
-      setTimeout(() => {
-        const el = document.getElementById('calculator');
-        if (el) el.scrollIntoView({ behavior: 'smooth' });
-      }, 100);
-    } else {
-      const el = document.getElementById('calculator');
-      if (el) el.scrollIntoView({ behavior: 'smooth' });
-    }
-  };
-
   return (
     <ToastProvider>
-      <div className="min-h-screen w-full max-w-full overflow-x-hidden bg-sky-indradhanush-light dark:bg-sky-indradhanush-dark text-slate-900 dark:text-slate-100 flex flex-col font-sans transition-colors duration-200 relative selection:bg-amber-300 selection:text-slate-950 pb-16 lg:pb-0">
+      <div className="h-dvh w-full max-w-full overflow-hidden bg-sky-indradhanush-light dark:bg-sky-indradhanush-dark text-slate-900 dark:text-slate-100 flex flex-col font-sans transition-colors duration-200 relative selection:bg-amber-300 selection:text-slate-950">
         {/* Subtle Platform Official Background Watermark - High Text Legibility */}
         <FmeLogo variant="watermark" className="fixed inset-0 pointer-events-none opacity-[0.02] dark:opacity-[0.03] z-0" />
 
-        {/* Top Navigation with Flipkart Blue styling */}
+        {/* Locked Top Header Navigation */}
         <Navbar
           isDark={isDark}
           onToggleTheme={toggleTheme}
@@ -272,8 +268,15 @@ export default function App() {
             setPublicCardId(cardId || '');
             setPublicCardModalOpen(true);
           }}
+          onOpenPopupFeature={(feature) => setActivePopupFeature(feature)}
+          onOpenSponsorJoin={() => handleOpenAuth('sponsor_join', '500')}
           currentView={currentView}
-          onNavigateHome={() => setCurrentView('home')}
+          onNavigateHome={() => {
+            setCurrentView('home');
+            setTimeout(() => {
+              document.getElementById('fme-main-scroll')?.scrollTo({ top: 0, behavior: 'smooth' });
+            }, 40);
+          }}
           onOpenMessenger={() => {
             setGlobalMessengerTargetId('FME_ADMIN');
             setGlobalMessengerOpen(true);
@@ -291,8 +294,8 @@ export default function App() {
           />
         )}
 
-        {/* Main Content Area */}
-        <main className="flex-1">
+        {/* Scrollable Middle Content Area (Header & Footer remain locked) */}
+        <main id="fme-main-scroll" className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden scroll-smooth relative z-10">
           {currentView === 'admin' ? (
             <AdminPanel
               currentUser={currentUser || DEFAULT_ADMIN}
@@ -304,86 +307,51 @@ export default function App() {
               onLogout={handleLogout}
               onRefreshUser={handleRefreshUser}
               onOpenAdmin={() => setCurrentView('admin')}
+              onOpenSponsorJoin={() => handleOpenAuth('sponsor_join', '500')}
             />
           ) : (
-            /* Landing Page View */
+            /* Clean Home Page: Welcome Design + Important Update & Plan Slider Only */
             <>
-              {/* Hero Section */}
               <Hero
+                currentUser={currentUser}
                 onOpenJoin={(planId) => handleSelectPlan(planId || '500')}
-                onOpenCalculator={handleScrollToCalculator}
+                onOpenDashboard={() => setCurrentView('dashboard')}
+                onOpenSponsorJoin={() => handleOpenAuth('sponsor_join', '500')}
+                onOpenCalculator={() => setActivePopupFeature('calculator')}
               />
 
-              {/* Crucial Notice Banner */}
-              <NoticeBanner />
-
-              {/* 📰 VISITOR POSTER & ARTICLE SLIDE SHOWCASE (क्या है FME?) */}
-              <PosterArticleSlide
-                onStartWithPlan={(planId) => handleSelectPlan(planId)}
-              />
-
-              {/* Pricing / Activation Plans: ₹100, ₹500, ₹1000 */}
-              <PlansSection
+              <ImportantUpdatePlanSlider
+                currentUser={currentUser}
+                systemSettings={systemSettings}
                 onSelectPlan={(planId) => handleSelectPlan(planId)}
+                onOpenPopupFeature={(feature) => setActivePopupFeature(feature)}
+                onSponsorJoin={(planId) => handleOpenAuth('sponsor_join', planId || '500')}
               />
-
-              {/* 🏆 TOP EARNERS & LEADERBOARD SECTION */}
-              <TopEarnersSection
-                onOpenJoinModal={() => handleOpenAuth('register', '500')}
-              />
-
-              {/* 🌐 FACEBOOK-STYLE COMMUNITY & SOCIAL NETWORKING SHOWCASE */}
-              <section id="community" className="py-8 sm:py-14 px-3 sm:px-6 lg:px-8 max-w-4xl mx-auto w-full">
-                <div className="text-center space-y-2 mb-6">
-                  <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-orange-500/10 border border-orange-400/40 text-[11px] font-black uppercase text-orange-600 dark:text-orange-400">
-                    <span>🌐 FME सोशल नेटवर्क & कम्युनिटी फ़ीड</span>
-                  </div>
-                  <h2 className="text-xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight">
-                    FME कम्युनिटी में <span className="text-rainbow">दोस्त बनाएं, चैट करें</span> & कमाएं
-                  </h2>
-                  <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 max-w-lg mx-auto">
-                    मेंबर्स द्वारा लाइव शेयर किए गए दैनिक कमाई के स्क्रीनशॉट, वीडियो गाइड और 1-on-1 मैसेंजर चैट
-                  </p>
-                </div>
-
-                <FmeCommunityFeed
-                  currentUser={currentUser || DEMO_USER}
-                  onOpenMessengerWithUser={(targetId) => {
-                    setGlobalMessengerTargetId(targetId);
-                    setGlobalMessengerOpen(true);
-                  }}
-                  onOpenJoinWithSponsor={() => {
-                    handleOpenAuth('register', '500');
-                  }}
-                />
-              </section>
-
-              {/* 3-Level Interactive Income Calculator */}
-              <IncomeCalculator
-                onStartWithPlan={(planId) => handleSelectPlan(planId)}
-              />
-
-              {/* How It Works & 3-Level System Explanation */}
-              <HowItWorks
-                onStart={(planId) => handleSelectPlan(planId)}
-              />
-
-              {/* FAQ */}
-              <FaqSection />
-
-              {/* Contact & Registration Form */}
-              <ContactSection initialPlan={selectedPlanForAuth} />
             </>
           )}
         </main>
 
-        {/* Footer */}
+        {/* Locked Bottom Footer */}
         <Footer
+          currentUser={currentUser}
           onOpenModal={(type) => setActiveInfoModal(type)}
           onOpenAuth={(mode) => handleOpenAuth(mode || 'login')}
+          onOpenDashboard={() => setCurrentView('dashboard')}
+          onOpenSponsorJoin={() => handleOpenAuth('sponsor_join', '500')}
+          onOpenPopupFeature={(feature) => setActivePopupFeature(feature)}
+          onNavigateSection={(selector) => {
+            setCurrentView('home');
+            setTimeout(() => {
+              if (!selector || selector === '#home') {
+                document.getElementById('fme-main-scroll')?.scrollTo({ top: 0, behavior: 'smooth' });
+              } else {
+                document.querySelector(selector)?.scrollIntoView({ behavior: 'smooth' });
+              }
+            }, 60);
+          }}
         />
 
-        {/* Floating Quick Messenger Button (Facebook Messenger Style) */}
+        {/* Floating Quick Messenger Button (Positioned neatly above locked footer) */}
         <button
           type="button"
           onClick={() => {
@@ -391,7 +359,7 @@ export default function App() {
             setGlobalMessengerOpen(true);
           }}
           aria-label="FME मैसेंजर चैट"
-          className="fixed bottom-20 sm:bottom-6 right-3 sm:right-6 z-40 p-3 sm:p-3.5 rounded-full bg-linear-to-r from-blue-600 via-indigo-600 to-sky-500 text-white shadow-2xl hover:scale-105 active:scale-95 transition-all flex items-center gap-2 border-2 border-white/80 cursor-pointer"
+          className="fixed bottom-20 sm:bottom-24 right-3 sm:right-6 z-40 p-3 sm:p-3.5 rounded-full bg-linear-to-r from-blue-600 via-indigo-600 to-sky-500 text-white shadow-2xl hover:scale-105 active:scale-95 transition-all flex items-center gap-2 border-2 border-white/80 cursor-pointer"
         >
           <span className="relative flex items-center justify-center">
             <MessageCircle className="w-5 h-5 sm:w-6 sm:h-6 text-white" />
@@ -402,21 +370,55 @@ export default function App() {
           </span>
         </button>
 
-        {/* Unified Auth & Registration Modal */}
+        {/* Unified Auth, Registration & Sponsor-Join Modal */}
         <AuthModal
           isOpen={authModalOpen}
           onClose={() => setAuthModalOpen(false)}
           initialMode={authModalMode}
           initialPlan={selectedPlanForAuth}
+          loggedInSponsor={currentUser}
+          initialUtr={pendingUtr}
+          initialProofDataUrl={pendingProofDataUrl}
           onLoginSuccess={handleLoginSuccess}
         />
+
+        {/* Extra Features Popup Modal (All menu features open cleanly as popups) */}
+        <FeaturePopupModal
+          activeFeature={activePopupFeature}
+          onClose={() => setActivePopupFeature(null)}
+          currentUser={currentUser}
+          selectedPlan={selectedPlanForAuth}
+          onSelectPlan={(planId) => handleSelectPlan(planId)}
+          onOpenJoin={(planId) =>
+            handleOpenAuth(currentUser ? 'sponsor_join' : 'register', planId || '500')
+          }
+          onOpenMessenger={(targetId) => {
+            setGlobalMessengerTargetId(targetId);
+            setGlobalMessengerOpen(true);
+          }}
+          onViewCard={(cardId) => {
+            setPublicCardId(cardId);
+            setPublicCardModalOpen(true);
+          }}
+        />
+
+        {/* Mandatory First-Login Private Password Change Popup (For Sponsor-Created Members) */}
+        {currentUser && (
+          <ForcePasswordChangeModal
+            isOpen={Boolean(currentUser.mustChangePassword)}
+            user={currentUser}
+            onPasswordUpdated={handleRefreshUser}
+            onLogout={handleLogout}
+          />
+        )}
 
         {/* Public Digital ID Card Viewer Modal */}
         <PublicCardModal
           isOpen={publicCardModalOpen}
           onClose={() => setPublicCardModalOpen(false)}
           initialUserId={publicCardId}
-          onJoinWithSponsor={(spId, plan) => {
+          currentUser={currentUser}
+          onJoinWithSponsor={(_spId, plan) => {
             setSelectedPlanForAuth(plan);
             handleOpenAuth('register', plan);
           }}

@@ -10,6 +10,12 @@
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="theme-color" content="#2874f0" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800;900&family=Cormorant+Garamond:ital,wght@0,600;0,700;1,700&family=JetBrains+Mono:wght@500;700;800&family=Outfit:wght@500;600;700;800;900&family=Playfair+Display:ital,wght@0,700;0,800;0,900;1,700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23ffe11b' stroke='%232874f0' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cline x1='12' y1='1' x2='12' y2='23'%3E%3C/line%3E%3Cpath d='M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6'%3E%3C/path%3E%3C/svg%3E" />
     <script>
       // Load dark mode before DOM mounts to prevent light/dark flicker
@@ -25,35 +31,42 @@
 
         // Universal GitHub Pages Route & SPA Resolver (Zero Blank Screen Guarantee)
         try {
-          var isGithub = window.location.hostname.endsWith('github.io');
-          if (isGithub) {
-            // 1. Ensure trailing slash when accessing /docs or directory path so relative ./assets resolve properly
-            var pathname = window.location.pathname;
-            if (pathname.endsWith('/docs')) {
-              window.location.replace(pathname + '/' + window.location.search + window.location.hash);
-              return;
-            }
+          var host = window.location.hostname;
+          var pathname = window.location.pathname;
+          var isLocalOrPreview =
+            host === 'localhost' ||
+            host === '127.0.0.1' ||
+            host.endsWith('.run.app') ||
+            host.endsWith('.web.app');
 
-            // 2. Restore SPA redirect saved by 404.html
-            if (sessionStorage.redirect) {
-              var redirectUrl = sessionStorage.redirect;
-              delete sessionStorage.redirect;
-              if (redirectUrl !== location.href) {
-                try {
-                  var parsed = new URL(redirectUrl);
-                  if (parsed.origin === location.origin) {
-                    history.replaceState(null, '', parsed.pathname + parsed.search + parsed.hash);
-                  }
-                } catch (err) {}
-              }
-            }
+          // 1. Ensure trailing slash when accessing /docs or repo subpath without file extension
+          if (pathname.endsWith('/docs')) {
+            window.location.replace(pathname + '/' + window.location.search + window.location.hash);
+            return;
+          }
 
-            // 3. ONLY if GitHub Pages is serving raw unbuilt root index.html (/src/main.tsx),
-            // forward seamlessly to ./docs/ instead of ever breaking built dist/deployments.
+          // 2. Restore SPA redirect saved by 404.html
+          if (sessionStorage.redirect) {
+            var redirectUrl = sessionStorage.redirect;
+            delete sessionStorage.redirect;
+            if (redirectUrl !== location.href) {
+              try {
+                var parsed = new URL(redirectUrl);
+                if (parsed.origin === location.origin) {
+                  history.replaceState(null, '', parsed.pathname + parsed.search + parsed.hash);
+                }
+              } catch (err) {}
+            }
+          }
+
+          // 3. ONLY if serving raw unbuilt root index.html (/src/main.tsx) on GitHub Pages / static host,
+          // forward seamlessly to ./docs/ preserving ?ref= and hash instead of showing a blank page.
+          if (!isLocalOrPreview) {
             window.addEventListener('DOMContentLoaded', function() {
               var hasUnbuiltEntry = !!document.querySelector('script[src$="main.tsx"]');
               if (hasUnbuiltEntry && !pathname.includes('/docs')) {
-                var target = pathname.replace(/\/$/, '') + '/docs/' + window.location.search + window.location.hash;
+                var basePath = pathname.replace(/index\.html$/, '').replace(/\/$/, '');
+                var target = basePath + '/docs/' + window.location.search + window.location.hash;
                 window.location.replace(target);
               }
             });

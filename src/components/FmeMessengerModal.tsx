@@ -28,6 +28,7 @@ import {
   getAllUsers,
 } from '../services/fmeService';
 import { useToast } from './Toast';
+import { buildReferralLink } from '../utils/urlHelpers';
 
 interface FmeMessengerModalProps {
   isOpen: boolean;
@@ -215,8 +216,7 @@ export const FmeMessengerModal: React.FC<FmeMessengerModalProps> = ({
   };
 
   const handleShareReferralCard = () => {
-    const origin = window.location.origin;
-    const refLink = `${origin}/?ref=${currentUser.userId}`;
+    const refLink = buildReferralLink(currentUser.userId);
     handleSendMessage({
       type: 'link',
       url: refLink,

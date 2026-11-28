@@ -49,7 +49,7 @@ export const FaqSection: React.FC = () => {
             <HelpCircle className="w-3.5 h-3.5" />
             अक्सर पूछे जाने वाले सवाल (FAQ)
           </div>
-          <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">
+          <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-950 dark:text-white">
             आपके सवालों के आसान जवाब
           </h2>
         </div>
@@ -65,18 +65,18 @@ export const FaqSection: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => toggleFaq(idx)}
-                  className="w-full p-4 sm:p-5 text-left flex items-center justify-between gap-4 font-bold text-sm sm:text-base text-slate-900 dark:text-white cursor-pointer hover:text-emerald-600 dark:hover:text-emerald-400"
+                  className="w-full p-4 sm:p-5 text-left flex items-center justify-between gap-4 font-bold text-sm sm:text-base text-slate-950 dark:text-white cursor-pointer hover:text-emerald-700 dark:hover:text-emerald-400"
                 >
                   <span>{faq.question}</span>
                   <ChevronDown
-                    className={`w-5 h-5 text-slate-500 transition-transform duration-200 shrink-0 ${
-                      isOpen ? 'rotate-180 text-emerald-600' : ''
+                    className={`w-5 h-5 text-slate-700 dark:text-slate-300 transition-transform duration-200 shrink-0 ${
+                      isOpen ? 'rotate-180 text-emerald-600 dark:text-emerald-400' : ''
                     }`}
                   />
                 </button>
 
                 {isOpen && (
-                  <div className="px-4 sm:px-5 pb-5 text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed border-t border-slate-100 dark:border-slate-800/80 pt-3 animate-in fade-in duration-200 whitespace-pre-line">
+                  <div className="px-4 sm:px-5 pb-5 text-xs sm:text-sm text-slate-800 dark:text-slate-200 font-medium leading-relaxed border-t border-slate-200 dark:border-slate-800 pt-3 animate-in fade-in duration-200 whitespace-pre-line">
                     {faq.answer}
                   </div>
                 )}

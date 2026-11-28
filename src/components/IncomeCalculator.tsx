@@ -35,10 +35,10 @@ export const IncomeCalculator: React.FC<IncomeCalculatorProps> = ({ onStartWithP
             <Calculator className="w-3.5 h-3.5" />
             3 LEVEL कमाई कैलकुलेटर
           </div>
-          <h2 className="text-2xl sm:text-4xl font-extrabold text-slate-900 dark:text-white">
+          <h2 className="text-2xl sm:text-4xl font-extrabold text-slate-950 dark:text-white">
             जानें आप कितनी कमाई कर सकते हैं
           </h2>
-          <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 mt-2">
+          <p className="text-sm sm:text-base text-slate-800 dark:text-slate-200 font-medium mt-2">
             अपना प्लान चुनें और अपनी टीम के अनुसार 3 LEVEL तक का संभावित मुनाफा देखें।
           </p>
         </div>
@@ -46,10 +46,10 @@ export const IncomeCalculator: React.FC<IncomeCalculatorProps> = ({ onStartWithP
         <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 sm:p-8 shadow-sm">
           {/* Plan Selector */}
           <div className="mb-6">
-            <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-3">
+            <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-3">
               1. सर्विस एक्टिवेशन प्लान चुनें
             </label>
-            <div className="grid grid-cols-3 gap-2.5 sm:gap-4">
+            <div className="grid grid-cols-3 gap-1.5 sm:gap-4">
               {PLANS.map((p) => {
                 const isActive = p.id === selectedPlanId;
                 return (
@@ -57,14 +57,14 @@ export const IncomeCalculator: React.FC<IncomeCalculatorProps> = ({ onStartWithP
                     key={p.id}
                     type="button"
                     onClick={() => setSelectedPlanId(p.id)}
-                    className={`p-3 sm:p-4 rounded-xl text-center border-2 transition-all cursor-pointer ${
+                    className={`p-2 sm:p-4 rounded-xl text-center border-2 transition-all cursor-pointer min-w-0 ${
                       isActive
                         ? 'border-emerald-600 bg-emerald-50/80 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-100 shadow-xs'
                         : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 text-slate-700 dark:text-slate-300'
                     }`}
                   >
-                    <div className="text-lg sm:text-2xl font-extrabold">₹{p.price}</div>
-                    <div className="text-xs font-medium truncate mt-0.5">
+                    <div className="text-base sm:text-2xl font-extrabold">₹{p.price}</div>
+                    <div className="text-[10px] sm:text-xs font-medium truncate mt-0.5">
                       {p.id === '100' ? 'बेसिक (₹30/₹10/₹5)' : p.id === '500' ? 'सिल्वर (₹150/₹75/₹25)' : 'गोल्ड (₹400/₹150/₹50)'}
                     </div>
                   </button>
@@ -83,8 +83,8 @@ export const IncomeCalculator: React.FC<IncomeCalculatorProps> = ({ onStartWithP
           </div>
 
           {/* Quick Presets */}
-          <div className="mb-6 flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-100 dark:border-slate-800">
-            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-200 dark:border-slate-800">
+            <span className="text-xs font-bold text-slate-700 dark:text-slate-300">
               त्वरित टीम मॉडल (Quick Presets):
             </span>
             <div className="flex flex-wrap gap-2">
@@ -134,15 +134,15 @@ export const IncomeCalculator: React.FC<IncomeCalculatorProps> = ({ onStartWithP
                   <span className="text-xs font-bold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider">
                     LEVEL 1 (डायरेक्ट रेफ़रल)
                   </span>
-                  <div className="text-xs text-slate-500 dark:text-slate-400">
+                  <div className="text-xs text-slate-700 dark:text-slate-300 font-semibold">
                     प्रति मेंबर कमाई: ₹{plan.payoutPerPerson.level1}
                   </div>
                 </div>
                 <div className="text-right">
-                  <span className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
+                  <span className="text-base sm:text-lg font-bold text-slate-950 dark:text-white">
                     {l1Members} सदस्य
                   </span>
-                  <div className="text-xs font-bold text-emerald-600 dark:text-emerald-400">
+                  <div className="text-xs font-bold text-emerald-700 dark:text-emerald-400">
                     = ₹{l1Income.toLocaleString('en-IN')}
                   </div>
                 </div>
@@ -165,15 +165,15 @@ export const IncomeCalculator: React.FC<IncomeCalculatorProps> = ({ onStartWithP
                   <span className="text-xs font-bold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider">
                     LEVEL 2 (सेकंड लेवल टीम)
                   </span>
-                  <div className="text-xs text-slate-500 dark:text-slate-400">
+                  <div className="text-xs text-slate-700 dark:text-slate-300 font-semibold">
                     प्रति मेंबर कमाई: ₹{plan.payoutPerPerson.level2}
                   </div>
                 </div>
                 <div className="text-right">
-                  <span className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
+                  <span className="text-base sm:text-lg font-bold text-slate-950 dark:text-white">
                     {l2Members} सदस्य
                   </span>
-                  <div className="text-xs font-bold text-emerald-600 dark:text-emerald-400">
+                  <div className="text-xs font-bold text-emerald-700 dark:text-emerald-400">
                     = ₹{l2Income.toLocaleString('en-IN')}
                   </div>
                 </div>
@@ -196,15 +196,15 @@ export const IncomeCalculator: React.FC<IncomeCalculatorProps> = ({ onStartWithP
                   <span className="text-xs font-bold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider">
                     LEVEL 3 (थर्ड लेवल पैसिव इनकम)
                   </span>
-                  <div className="text-xs text-slate-500 dark:text-slate-400">
+                  <div className="text-xs text-slate-700 dark:text-slate-300 font-semibold">
                     प्रति मेंबर कमाई: ₹{plan.payoutPerPerson.level3}
                   </div>
                 </div>
                 <div className="text-right">
-                  <span className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
+                  <span className="text-base sm:text-lg font-bold text-slate-950 dark:text-white">
                     {l3Members} सदस्य
                   </span>
-                  <div className="text-xs font-bold text-emerald-600 dark:text-emerald-400">
+                  <div className="text-xs font-bold text-emerald-700 dark:text-emerald-400">
                     = ₹{l3Income.toLocaleString('en-IN')}
                   </div>
                 </div>
@@ -222,16 +222,16 @@ export const IncomeCalculator: React.FC<IncomeCalculatorProps> = ({ onStartWithP
           </div>
 
           {/* Results Summary Box */}
-          <div className="rounded-2xl bg-gradient-to-br from-emerald-600 to-teal-700 text-white p-6 sm:p-8">
+          <div className="rounded-2xl bg-gradient-to-br from-emerald-700 to-teal-800 text-white p-6 sm:p-8 shadow-md">
             <div className="flex flex-col md:flex-row items-center justify-between gap-6">
               <div className="text-center md:text-left space-y-1">
-                <div className="text-xs sm:text-sm font-medium uppercase tracking-wider opacity-90 flex items-center justify-center md:justify-start gap-1.5">
+                <div className="text-xs sm:text-sm font-bold uppercase tracking-wider text-emerald-100 flex items-center justify-center md:justify-start gap-1.5">
                   <TrendingUp className="w-4 h-4" /> कुल संभावित कमाई (Total Potential Earning)
                 </div>
-                <div className="text-3xl sm:text-5xl font-black tracking-tight">
+                <div className="text-3xl sm:text-5xl font-black tracking-tight text-white">
                   ₹{totalIncome.toLocaleString('en-IN')}
                 </div>
-                <div className="text-xs opacity-80">
+                <div className="text-xs text-emerald-50 font-semibold">
                   कुल टीम साइज: {totalTeam} सदस्य (लेवल 1 + 2 + 3)
                 </div>
               </div>
@@ -240,7 +240,7 @@ export const IncomeCalculator: React.FC<IncomeCalculatorProps> = ({ onStartWithP
                 <button
                   type="button"
                   onClick={() => onStartWithPlan(selectedPlanId)}
-                  className="w-full sm:w-auto px-6 py-3.5 rounded-xl font-bold text-sm bg-white text-emerald-900 hover:bg-emerald-50 active:bg-slate-100 shadow-md transition-all cursor-pointer flex items-center justify-center gap-2"
+                  className="w-full sm:w-auto px-6 py-3.5 rounded-xl font-bold text-sm bg-white text-emerald-950 hover:bg-emerald-50 active:bg-slate-100 shadow-md transition-all cursor-pointer flex items-center justify-center gap-2"
                 >
                   <Sparkles className="w-4 h-4 text-emerald-600" />
                   <span>₹{plan.price} प्लान से शुरू करें</span>
@@ -249,18 +249,18 @@ export const IncomeCalculator: React.FC<IncomeCalculatorProps> = ({ onStartWithP
             </div>
 
             {/* Income breakdown mini-cards */}
-            <div className="mt-6 pt-5 border-t border-white/20 grid grid-cols-3 gap-2 text-center">
-              <div>
-                <div className="text-[11px] opacity-80">L1 कमाई (₹{plan.payoutPerPerson.level1}/सदस्य)</div>
-                <div className="text-xs sm:text-base font-bold">₹{l1Income.toLocaleString('en-IN')}</div>
+            <div className="mt-6 pt-5 border-t border-white/25 grid grid-cols-3 gap-1 sm:gap-2 text-center">
+              <div className="min-w-0 px-0.5">
+                <div className="text-[10px] sm:text-xs text-emerald-100 font-semibold leading-tight">L1 (₹{plan.payoutPerPerson.level1}/सदस्य)</div>
+                <div className="text-xs sm:text-base font-black text-white mt-0.5">₹{l1Income.toLocaleString('en-IN')}</div>
               </div>
-              <div className="border-x border-white/20">
-                <div className="text-[11px] opacity-80">L2 कमाई (₹{plan.payoutPerPerson.level2}/सदस्य)</div>
-                <div className="text-xs sm:text-base font-bold">₹{l2Income.toLocaleString('en-IN')}</div>
+              <div className="border-x border-white/25 min-w-0 px-0.5">
+                <div className="text-[10px] sm:text-xs text-emerald-100 font-semibold leading-tight">L2 (₹{plan.payoutPerPerson.level2}/सदस्य)</div>
+                <div className="text-xs sm:text-base font-black text-white mt-0.5">₹{l2Income.toLocaleString('en-IN')}</div>
               </div>
-              <div>
-                <div className="text-[11px] opacity-80">L3 कमाई (₹{plan.payoutPerPerson.level3}/सदस्य)</div>
-                <div className="text-xs sm:text-base font-bold">₹{l3Income.toLocaleString('en-IN')}</div>
+              <div className="min-w-0 px-0.5">
+                <div className="text-[10px] sm:text-xs text-emerald-100 font-semibold leading-tight">L3 (₹{plan.payoutPerPerson.level3}/सदस्य)</div>
+                <div className="text-xs sm:text-base font-black text-white mt-0.5">₹{l3Income.toLocaleString('en-IN')}</div>
               </div>
             </div>
           </div>

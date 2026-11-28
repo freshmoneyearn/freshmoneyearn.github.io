@@ -82,6 +82,7 @@ interface FmeLogoProps {
   withGlow?: boolean;
   alt?: string;
   forcedImage?: string;
+  surface?: 'dark' | 'adaptive';
 }
 
 const SIZE_MAP: Record<LogoSize, { img: string; text: string; sub: string }> = {
@@ -101,6 +102,7 @@ export const FmeLogo: React.FC<FmeLogoProps> = ({
   withGlow = true,
   alt = 'FRESH MONEY EARN (FME) Official Brand Logo',
   forcedImage,
+  surface = 'dark',
 }) => {
   const [logoSrc, setLogoSrc] = useState<string>(forcedImage || getActiveLogoImage());
 
@@ -219,18 +221,18 @@ export const FmeLogo: React.FC<FmeLogoProps> = ({
     return (
       <div className={`flex flex-col items-center text-center gap-2.5 ${className}`}>
         {emblem}
-        <div className="flex flex-col items-center">
+        <div className="flex flex-col items-center px-2">
           <span
-            className={`font-black ${sizeConfig.text} tracking-tight uppercase italic drop-shadow-md text-rainbow-gold`}
+            className={`font-black ${sizeConfig.text} tracking-normal uppercase italic text-rainbow-gold inline-block px-2.5 py-0.5 leading-tight`}
           >
             FRESH MONEY EARN
           </span>
           {showTagline && (
-            <div className={`flex items-center gap-1 font-bold ${sizeConfig.sub} mt-0.5`}>
-              <span className="text-[#FF9933]">🇮🇳 भारत</span>
-              <span className="text-white/60">•</span>
-              <span className="text-emerald-300 flex items-center gap-0.5">
-                Lifetime Income <Sparkles className="w-3 h-3 fill-yellow-300 inline text-yellow-300" />
+            <div className={`inline-flex items-center gap-1.5 font-extrabold ${sizeConfig.sub} mt-1 px-3 py-1 rounded-full bg-white/90 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-700 shadow-xs`}>
+              <span className="text-orange-700 dark:text-[#FF9933]">🇮🇳 भारत</span>
+              <span className="text-slate-400 dark:text-slate-500">•</span>
+              <span className="text-emerald-700 dark:text-emerald-300 flex items-center gap-1">
+                Lifetime Income <Sparkles className="w-3 h-3 fill-amber-500 text-amber-500 dark:fill-yellow-300 dark:text-yellow-300 inline" />
               </span>
             </div>
           )}
@@ -246,9 +248,13 @@ export const FmeLogo: React.FC<FmeLogoProps> = ({
         {emblem}
         <div className="flex items-center gap-1 sm:gap-1.5 whitespace-nowrap shrink-0">
           <span
-            className={`font-black ${sizeConfig.text} tracking-tight italic uppercase text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.85)] whitespace-nowrap`}
+            className={`font-black ${sizeConfig.text} tracking-tight italic uppercase whitespace-nowrap ${
+              surface === 'adaptive'
+                ? 'text-slate-950 dark:text-white'
+                : 'text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.85)]'
+            }`}
           >
-            FRESH <span className="text-yellow-300">MONEY</span> EARN
+            FRESH <span className={surface === 'adaptive' ? 'text-amber-600 dark:text-yellow-300' : 'text-yellow-300'}>MONEY</span> EARN
           </span>
           <span className="px-1 sm:px-1.5 py-0.5 text-[8px] sm:text-[9px] font-black rounded bg-gradient-to-r from-[#FF9933] via-white to-[#138808] text-slate-950 border border-yellow-300 shadow-xs whitespace-nowrap shrink-0">
             FME
@@ -265,9 +271,13 @@ export const FmeLogo: React.FC<FmeLogoProps> = ({
       <div className="flex flex-col leading-tight">
         <div className="flex items-center gap-1.5 whitespace-nowrap">
           <span
-            className={`font-black ${sizeConfig.text} tracking-tight italic text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)] whitespace-nowrap`}
+            className={`font-black ${sizeConfig.text} tracking-tight italic whitespace-nowrap ${
+              surface === 'adaptive'
+                ? 'text-slate-950 dark:text-white'
+                : 'text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]'
+            }`}
           >
-            FRESH <span className="text-yellow-300">MONEY</span> EARN
+            FRESH <span className={surface === 'adaptive' ? 'text-amber-600 dark:text-yellow-300' : 'text-yellow-300'}>MONEY</span> EARN
           </span>
           <span className="px-1.5 py-0.5 text-[9px] font-black rounded bg-gradient-to-r from-[#FF9933] via-white to-[#138808] text-slate-950 border border-yellow-300 shadow-xs whitespace-nowrap">
             FME
@@ -275,11 +285,21 @@ export const FmeLogo: React.FC<FmeLogoProps> = ({
         </div>
         {showTagline && (
           <div className={`flex items-center gap-1 font-bold ${sizeConfig.sub}`}>
-            <span className="text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]">Direct Selling</span>
-            <span className="text-yellow-300 font-black underline flex items-center gap-0.5 drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]">
-              100% Legal <Sparkles className="w-2.5 h-2.5 fill-yellow-300 text-yellow-300 inline" />
+            <span className={surface === 'adaptive' ? 'text-slate-800 dark:text-white' : 'text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]'}>
+              Direct Selling
             </span>
-            <span className="text-sky-100 text-[10px] hidden sm:inline ml-1 font-bold drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]">
+            <span className={`font-black underline flex items-center gap-0.5 ${
+              surface === 'adaptive'
+                ? 'text-emerald-700 dark:text-yellow-300'
+                : 'text-yellow-300 drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]'
+            }`}>
+              100% Legal <Sparkles className="w-2.5 h-2.5 fill-amber-500 text-amber-500 dark:fill-yellow-300 dark:text-yellow-300 inline" />
+            </span>
+            <span className={`text-[10px] hidden sm:inline ml-1 font-bold ${
+              surface === 'adaptive'
+                ? 'text-slate-700 dark:text-sky-100'
+                : 'text-sky-100 drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]'
+            }`}>
               | 3-LEVEL INSTANT PAYOUT
             </span>
           </div>

@@ -49,13 +49,13 @@ export const ContactSection: React.FC<ContactSectionProps> = ({ initialPlan = '5
     <section id="contact" className="py-12 sm:py-16">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center max-w-3xl mx-auto mb-12">
-          <span className="text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+          <span className="inline-block px-3 py-1 rounded-full bg-white/95 dark:bg-slate-900/90 border border-emerald-400/50 text-xs font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300 shadow-xs">
             जल्द से जल्द संपर्क करें
           </span>
-          <h2 className="text-2xl sm:text-4xl font-extrabold text-slate-900 dark:text-white mt-1">
+          <h2 className="text-2xl sm:text-4xl font-extrabold text-slate-950 dark:text-white mt-2">
             FRESH MONEY EARN टीम से जुड़ें
           </h2>
-          <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 mt-2">
+          <p className="text-sm sm:text-base text-slate-800 dark:text-slate-200 font-medium mt-2">
             ज्यादा जानकारी के लिए हमसे जल्द से जल्द संपर्क करें। हम दे रहे हैं तीन LEVEL तक पैसा कमाने का अनोखा मौका!
           </p>
         </div>
@@ -78,10 +78,10 @@ export const ContactSection: React.FC<ContactSectionProps> = ({ initialPlan = '5
                     <Mail className="w-5 h-5" />
                   </div>
                   <div className="min-w-0">
-                    <div className="text-xs text-slate-500 dark:text-slate-400 font-medium">
+                    <div className="text-xs text-slate-700 dark:text-slate-300 font-semibold">
                       आधिकारिक ईमेल (Official Email)
                     </div>
-                    <div className="text-sm font-bold text-slate-900 dark:text-white truncate group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
+                    <div className="text-sm font-bold text-slate-950 dark:text-white truncate group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
                       {CONTACT_EMAIL}
                     </div>
                   </div>
@@ -153,10 +153,10 @@ export const ContactSection: React.FC<ContactSectionProps> = ({ initialPlan = '5
           {/* Right Column: Inquiry / Start Form */}
           <div className="lg:col-span-7">
             <div className="p-6 sm:p-8 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
-              <h3 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white mb-1">
+              <h3 className="text-lg sm:text-xl font-bold text-slate-950 dark:text-white mb-1">
                 सर्विस एक्टिवेशन अनुरोध फॉर्म
               </h3>
-              <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mb-6">
+              <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 font-medium mb-6">
                 JOINING CHARGE PAYMENT करके JOIN कीजिए और दूसरों को JOIN करके अपनी कमाई शुरू करें।
               </p>
 
@@ -268,7 +268,7 @@ export const ContactSection: React.FC<ContactSectionProps> = ({ initialPlan = '5
                     </button>
                   </div>
 
-                  <p className="text-[11px] text-center text-slate-500 dark:text-slate-400">
+                  <p className="text-[11px] text-center text-slate-700 dark:text-slate-300 font-medium">
                     आपकी जानकारी पूर्णतः सुरक्षित है। सबमिट करने के बाद आप सीधे WhatsApp पर भी कनेक्ट हो सकते हैं।
                   </p>
                 </form>

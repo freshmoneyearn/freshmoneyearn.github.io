@@ -41,14 +41,18 @@ import {
   resetUserPassword,
 } from '../services/fmeService';
 import { compressImageFile } from '../utils/imageCompressor';
+import { copyToClipboard } from '../utils/urlHelpers';
 import { FmeLogo } from './FmeLogo';
 
 interface AuthModalProps {
   isOpen: boolean;
   onClose: () => void;
-  initialMode?: 'login' | 'register';
+  initialMode?: 'login' | 'register' | 'sponsor_join';
   initialPlan?: PlanType;
   onLoginSuccess: (user: UserProfile) => void;
+  loggedInSponsor?: UserProfile | null;
+  initialUtr?: string;
+  initialProofDataUrl?: string;
 }
 
 const AVATARS = [
@@ -65,11 +69,21 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   initialMode = 'login',
   initialPlan = '100',
   onLoginSuccess,
+  loggedInSponsor = null,
+  initialUtr = '',
+  initialProofDataUrl = '',
 }) => {
-  const [mode, setMode] = useState<'login' | 'register' | 'forgot_id' | 'forgot_pass'>(initialMode);
+  const isSponsorMode = Boolean(loggedInSponsor);
+  const [mode, setMode] = useState<'login' | 'register' | 'sponsor_join' | 'forgot_id' | 'forgot_pass'>(
+    loggedInSponsor ? 'sponsor_join' : initialMode
+  );
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
+  const [createdMemberResult, setCreatedMemberResult] = useState<{
+    user: UserProfile;
+    tempPassword: string;
+  } | null>(null);
 
   // 5-Step Registration Stepper: 1: Personal, 2: Plan Select, 3: Payment Address, 4: Upload Screenshot, 5: Submit & ID
   const [regStep, setRegStep] = useState<1 | 2 | 3 | 4 | 5>(1);
@@ -112,15 +126,32 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
   // Forgot Password State
   const [resetIdentifier, setResetIdentifier] = useState('');
+  const [resetVerifyContact, setResetVerifyContact] = useState('');
   const [resetNewPassword, setResetNewPassword] = useState('');
 
   useEffect(() => {
-    setMode(initialMode);
+    // Strictly prevent logged-in users from seeing Login or self-Register
+    if (loggedInSponsor) {
+      setMode('sponsor_join');
+      setSponsorId(loggedInSponsor.userId);
+      setSponsorName(loggedInSponsor.name);
+    } else {
+      setMode(initialMode === 'sponsor_join' ? 'register' : initialMode);
+      if (isOpen && typeof window !== 'undefined') {
+        const refParam = new URLSearchParams(window.location.search).get('ref');
+        if (refParam && refParam.trim()) {
+          handleSponsorChange(refParam.trim());
+        }
+      }
+    }
     if (initialPlan) setPlan(initialPlan);
+    if (initialUtr) setUtrNumber(initialUtr);
+    if (initialProofDataUrl) setPaymentProofDataUrl(initialProofDataUrl);
     setRegStep(1);
     setError('');
     setSuccessMsg('');
-  }, [initialMode, initialPlan, isOpen]);
+    setCreatedMemberResult(null);
+  }, [initialMode, initialPlan, initialUtr, initialProofDataUrl, isOpen, loggedInSponsor]);
 
   // Recalculate preview user ID in format FME + PLAN + INITIALS + SERIAL (e.g. FME100VK01)
   useEffect(() => {
@@ -168,8 +199,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     setPaymentProofSizeKb(0);
   };
 
-  const handleCopyAdminUpi = () => {
-    navigator.clipboard.writeText(OFFICIAL_UPI_ID);
+  const handleCopyAdminUpi = async () => {
+    await copyToClipboard(OFFICIAL_UPI_ID);
     setCopiedUpi(true);
     setTimeout(() => setCopiedUpi(false), 2000);
   };
@@ -240,6 +271,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     setLoading(true);
 
     try {
+      const chosenSponsorId = loggedInSponsor ? loggedInSponsor.userId : sponsorId || 'FME_ADMIN';
+      const usedPassword = password || '123456';
       const user = await registerUser({
         userId: previewFmeId,
         name,
@@ -249,21 +282,31 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         telegram: telegram || `@${username}`,
         upiId,
         upiName,
-        sponsorId: sponsorId || 'FME_ADMIN',
+        sponsorId: chosenSponsorId,
         plan,
         incomeModel,
         profilePic,
-        password: password || '123456',
+        password: usedPassword,
         paymentProof: paymentProofDataUrl || undefined,
+        mustChangePassword: Boolean(loggedInSponsor),
+        createdBySponsorId: loggedInSponsor ? loggedInSponsor.userId : undefined,
       });
 
-      setSuccessMsg(
-        `बधाई! आपका FME खाता बन गया है। आपकी यूनिक यूजर ID: ${user.userId}। आपका रेफ़रल डैशबोर्ड तुरंत सक्रिय हो गया है!`
-      );
-      setTimeout(() => {
-        onLoginSuccess(user);
-        onClose();
-      }, 1500);
+      if (loggedInSponsor) {
+        // NEVER log out the sponsor or log into the new member's account!
+        setCreatedMemberResult({ user, tempPassword: usedPassword });
+        setSuccessMsg(
+          `नया सदस्य सफलतापूर्वक आपके स्पॉन्सर नेटवर्क में जुड़ गया! (FME ID: ${user.userId})`
+        );
+      } else {
+        setSuccessMsg(
+          `बधाई! आपका FME खाता बन गया है। आपकी यूनिक यूजर ID: ${user.userId}। आपका रेफ़रल डैशबोर्ड तुरंत सक्रिय हो गया है!`
+        );
+        setTimeout(() => {
+          onLoginSuccess(user);
+          onClose();
+        }, 1500);
+      }
     } catch (err: any) {
       setError(err?.message || 'रजिस्ट्रेशन में त्रुटि हुई। पुनः प्रयास करें।');
     } finally {
@@ -330,12 +373,17 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     setSuccessMsg('');
     setLoading(true);
     try {
+      if (!resetVerifyContact.trim()) {
+        setError('कृपया सुरक्षा सत्यापन के लिए अपना पंजीकृत WhatsApp नंबर या ईमेल दर्ज करें।');
+        setLoading(false);
+        return;
+      }
       if (!resetNewPassword || resetNewPassword.length < 4) {
         setError('कृपया कम से कम 4 अक्षरों का नया पासवर्ड दर्ज करें।');
         setLoading(false);
         return;
       }
-      const res = await resetUserPassword(resetIdentifier, resetNewPassword);
+      const res = await resetUserPassword(resetIdentifier, resetNewPassword, resetVerifyContact);
       if (res.success) {
         setSuccessMsg(res.message);
         setTimeout(() => {
@@ -379,18 +427,21 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           <h2 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">
             {mode === 'login' && 'अपने FME खाते में लॉगिन करें'}
             {mode === 'register' && 'FME 5-स्टेप रजिस्ट्रेशन (Direct Join)'}
+            {mode === 'sponsor_join' && 'अपने नीचे नया मेंबर जोड़ें (Sponsor Join)'}
             {mode === 'forgot_id' && 'यूजर ID रिकवर करें (Find User ID)'}
             {mode === 'forgot_pass' && 'पासवर्ड रीसेट करें (Reset Password)'}
           </h2>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            {mode === 'register'
+            {mode === 'sponsor_join' && loggedInSponsor
+              ? `स्पॉन्सर: ${loggedInSponsor.name} (${loggedInSponsor.userId}) — नया सदस्य आपके सीधे लेवल-1 में जुड़ेगा`
+              : mode === 'register'
               ? '₹100, ₹500 या ₹1000 प्लान से जुड़ें और ₹65 / ₹365 / ₹765 तुरंत कमाएं'
               : 'सुरक्षित लॉगिन · तुरंत पेआउट्स · 100% पारदर्शी डायरेक्ट अर्निंग'}
           </p>
         </div>
 
-        {/* Mode Switcher Tabs (Only shown in login / register modes) */}
-        {(mode === 'login' || mode === 'register') && (
+        {/* Mode Switcher Tabs (NEVER shown when a user is already logged in) */}
+        {!isSponsorMode && (mode === 'login' || mode === 'register') && (
           <div className="flex p-1 rounded-xl bg-slate-100 dark:bg-slate-800/80 mb-4">
             <button
               type="button"
@@ -443,9 +494,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         )}
 
         {/* ============================================================== */}
-        {/* 1. LOGIN MODE */}
+        {/* 1. LOGIN MODE (Hidden when already logged in) */}
         {/* ============================================================== */}
-        {mode === 'login' && (
+        {!isSponsorMode && mode === 'login' && (
           <form onSubmit={handleLoginSubmit} className="space-y-4">
             <div>
               <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
@@ -536,9 +587,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         )}
 
         {/* ============================================================== */}
-        {/* 2. FORGOT USER ID MODE */}
+        {/* 2. FORGOT USER ID MODE (Hidden when already logged in) */}
         {/* ============================================================== */}
-        {mode === 'forgot_id' && (
+        {!isSponsorMode && mode === 'forgot_id' && (
           <div className="space-y-4">
             <div className="p-3.5 rounded-2xl bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 text-xs text-blue-900 dark:text-blue-200">
               रजिस्ट्रेशन के समय दिया गया अपना <strong>मोबाइल नंबर, ईमेल या UPI ID</strong> दर्ज करें। हम आपकी FME यूनिक ID खोज देंगे।
@@ -615,23 +666,37 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         {/* ============================================================== */}
         {/* 3. FORGOT PASSWORD MODE */}
         {/* ============================================================== */}
-        {mode === 'forgot_pass' && (
+        {!isSponsorMode && mode === 'forgot_pass' && (
           <div className="space-y-4">
             <div className="p-3.5 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-xs text-amber-900 dark:text-amber-200">
-              अपनी <strong>FME User ID या रजिस्टर्ड मोबाइल नंबर</strong> दर्ज करें और अपना नया पासवर्ड सेट करें।
+              अपनी <strong>FME User ID</strong> के साथ अपना <strong>पंजीकृत मोबाइल नंबर या ईमेल</strong> सत्यापित करके नया पासवर्ड सेट करें।
             </div>
 
             <form onSubmit={handleResetPassword} className="space-y-3">
               <div>
                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                  FME User ID या मोबाइल नंबर *
+                  FME User ID या यूजरनेम *
                 </label>
                 <input
                   type="text"
                   required
-                  placeholder="उदा. FME100VK01 या 9845012345"
+                  placeholder="उदा. FME100VK01"
                   value={resetIdentifier}
                   onChange={(e) => setResetIdentifier(e.target.value)}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                  सत्यापन: पंजीकृत मोबाइल नंबर या ईमेल *
+                </label>
+                <input
+                  type="text"
+                  required
+                  placeholder="खाते से जुड़ा मोबाइल नंबर या ईमेल"
+                  value={resetVerifyContact}
+                  onChange={(e) => setResetVerifyContact(e.target.value)}
                   className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500"
                 />
               </div>
@@ -653,7 +718,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full py-2.5 rounded-xl font-bold text-xs bg-amber-500 hover:bg-amber-600 text-slate-950 font-black cursor-pointer transition-all"
+                className="w-full py-2.5 rounded-xl font-black text-xs bg-amber-500 hover:bg-amber-600 text-slate-950 cursor-pointer transition-all"
               >
                 {loading ? 'पासवर्ड बदल रहे हैं...' : 'पासवर्ड रीसेट व सुरक्षित करें'}
               </button>
@@ -671,9 +736,108 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         )}
 
         {/* ============================================================== */}
-        {/* 4. 5-STEP REGISTRATION POPUP */}
+        {/* 4. SPONSOR-JOIN SUCCESS CARD (SPONSOR STAYS IN OWN ACCOUNT) */}
         {/* ============================================================== */}
-        {mode === 'register' && (
+        {createdMemberResult && (
+          <div className="space-y-4 animate-in fade-in">
+            <div className="p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/50 border-2 border-emerald-400 text-center space-y-2">
+              <div className="w-12 h-12 rounded-2xl bg-emerald-600 text-white mx-auto flex items-center justify-center shadow-md">
+                <CheckCircle2 className="w-7 h-7" />
+              </div>
+              <h3 className="text-lg font-black text-emerald-900 dark:text-emerald-200">
+                नया मेंबर सफलतापूर्वक जुड़ गया!
+              </h3>
+              <p className="text-xs text-slate-700 dark:text-slate-300">
+                यह आईडी अब आपके सीधे लेवल-1 डाउनलाइन में जुड़ चुकी है। आप अपने ही खाते में लॉगिन रहेंगे।
+              </p>
+            </div>
+
+            <div className="p-4 rounded-2xl bg-slate-900 text-white space-y-2.5 border border-slate-700 text-xs">
+              <div className="flex justify-between">
+                <span className="text-slate-400">सदस्य का नाम:</span>
+                <span className="font-bold">{createdMemberResult.user.name}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-400">FME Login ID:</span>
+                <span className="font-mono font-black text-yellow-300 text-sm">{createdMemberResult.user.userId}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-400">वन-टाइम अस्थायी पासवर्ड:</span>
+                <span className="font-mono font-black text-emerald-300">{createdMemberResult.tempPassword}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-400">स्पॉन्सर ID:</span>
+                <span className="font-mono font-bold text-sky-300">{createdMemberResult.user.sponsorId}</span>
+              </div>
+            </div>
+
+            <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700 text-xs text-amber-950 dark:text-amber-100 font-semibold">
+              🔐 <strong>खाता सुरक्षा नियम:</strong> जब यह नया सदस्य पहली बार अपनी ID लॉगिन करेगा, तो उन्हें तुरंत अपना पासवर्ड बदलने का पॉपअप दिखेगा — जिसके बाद उनके अलावा कोई और उनकी ID लॉगिन नहीं कर पाएगा।
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <a
+                href={`https://api.whatsapp.com/send?text=${encodeURIComponent(
+                  `🎉 *FRESH MONEY EARN (FME) में आपका स्वागत है!*\n\nनमस्ते ${createdMemberResult.user.name} जी, आपकी नई FME सदस्यता आईडी तैयार हो गई है:\n\n🔑 *FME User ID:* ${createdMemberResult.user.userId}\n🔒 *अस्थायी पासवर्ड:* ${createdMemberResult.tempPassword}\n💼 *प्लान:* ₹${createdMemberResult.user.plan}\n🤝 *स्पॉन्सर ID:* ${createdMemberResult.user.sponsorId}\n\n👉 नीचे दिए लिंक से लॉगिन करें और पहली बार लॉगिन करते ही अपना नया निजी पासवर्ड सेट करें:\n${typeof window !== 'undefined' ? window.location.origin : ''}`
+                )}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="py-2.5 px-3 rounded-xl bg-[#25D366] hover:bg-[#20bd5a] text-white font-black text-xs flex items-center justify-center gap-1.5 shadow-md"
+              >
+                <Send className="w-4 h-4" />
+                <span>WhatsApp पर विवरण भेजें</span>
+              </a>
+              <button
+                type="button"
+                onClick={async () => {
+                  await copyToClipboard(
+                    `FME User ID: ${createdMemberResult.user.userId} | Password: ${createdMemberResult.tempPassword}`
+                  );
+                  setSuccessMsg('ID और पासवर्ड क्लिपबोर्ड में कॉपी हो गया ✓');
+                }}
+                className="py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                <Copy className="w-4 h-4" />
+                <span>ID व पासवर्ड कॉपी करें</span>
+              </button>
+            </div>
+
+            <div className="flex items-center gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => {
+                  setCreatedMemberResult(null);
+                  setName('');
+                  setUsername('');
+                  setEmail('');
+                  setWhatsapp('');
+                  setTelegram('');
+                  setUpiId('');
+                  setUpiName('');
+                  setPassword('');
+                  setPaymentProofDataUrl('');
+                  setRegStep(1);
+                  setSuccessMsg('');
+                }}
+                className="flex-1 py-2.5 px-3 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-bold cursor-pointer"
+              >
+                + एक और मेंबर जोड़ें
+              </button>
+              <button
+                type="button"
+                onClick={onClose}
+                className="flex-1 py-2.5 px-3 rounded-xl bg-[#2874f0] text-white text-xs font-black cursor-pointer"
+              >
+                अपने डैशबोर्ड पर जाएं
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* ============================================================== */}
+        {/* 5. 5-STEP REGISTRATION / SPONSOR-JOIN POPUP */}
+        {/* ============================================================== */}
+        {!createdMemberResult && (mode === 'register' || mode === 'sponsor_join') && (
           <div className="space-y-4">
             {/* 5-Step Icon Stepper Navigation Bar */}
             <div className="p-2 sm:p-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/60">
@@ -884,8 +1048,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     <div className="absolute right-2 flex items-center gap-1">
                       <button
                         type="button"
-                        onClick={() => {
-                          navigator.clipboard.writeText(previewFmeId);
+                        onClick={async () => {
+                          await copyToClipboard(previewFmeId);
                           setSuccessMsg(`FME ID (${previewFmeId}) क्लिपबोर्ड में कॉपी हो गई!`);
                           setTimeout(() => setSuccessMsg(''), 2500);
                         }}
@@ -984,12 +1148,12 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
                   <div>
                     <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
-                      पासवर्ड (Password) *
+                      {isSponsorMode ? 'अस्थायी पासवर्ड (Temp Password) *' : 'पासवर्ड (Password) *'}
                     </label>
                     <input
                       type="password"
                       required
-                      placeholder="लॉगिन पासवर्ड बनाएं"
+                      placeholder={isSponsorMode ? 'प्रथम लॉगिन के बाद बदलेगा' : 'लॉगिन पासवर्ड बनाएं'}
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#2874f0]"
@@ -997,21 +1161,26 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   </div>
                 </div>
 
-                {/* Sponsor Code Section */}
+                {/* Sponsor Code Section (Locked to current user if Sponsor Join Mode) */}
                 <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700">
                   <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
-                    स्पॉन्सर आईडी (Sponsor ID / Referral Code)
+                    {isSponsorMode
+                      ? 'स्पॉन्सर आईडी (आपके नाम पर लॉक है)'
+                      : 'स्पॉन्सर आईडी (Sponsor ID / Referral Code)'}
                   </label>
                   <div className="flex gap-2">
                     <input
                       type="text"
                       placeholder="FME_ADMIN"
-                      value={sponsorId}
-                      onChange={(e) => handleSponsorChange(e.target.value)}
-                      className="flex-1 px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-xs font-bold uppercase"
+                      value={loggedInSponsor ? loggedInSponsor.userId : sponsorId}
+                      readOnly={isSponsorMode}
+                      onChange={(e) => !isSponsorMode && handleSponsorChange(e.target.value)}
+                      className={`flex-1 px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-xs font-bold uppercase ${
+                        isSponsorMode ? 'opacity-80 cursor-not-allowed' : ''
+                      }`}
                     />
                     <span className="text-xs px-2.5 py-1.5 rounded-lg bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 font-bold self-center">
-                      {sponsorName}
+                      {loggedInSponsor ? loggedInSponsor.name : sponsorName}
                     </span>
                   </div>
                 </div>

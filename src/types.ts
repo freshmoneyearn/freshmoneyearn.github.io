@@ -34,6 +34,28 @@ export interface CardPrivacySettings {
   maskUpi: boolean;
 }
 
+export type CardOrientation = 'landscape' | 'portrait';
+export type CardFontStyle = 'royal_serif' | 'editorial_serif' | 'modern_display' | 'classic_bold';
+export type CardBackgroundTheme =
+  | 'auto'
+  | 'imperial_gold'
+  | 'titanium_platinum'
+  | 'sovereign_emerald'
+  | 'crimson_velvet'
+  | 'midnight_sapphire'
+  | 'champagne_pearl';
+export type CardAccentTone = 'gold' | 'platinum' | 'emerald' | 'rose_gold';
+
+export interface CardCustomization {
+  orientation: CardOrientation;
+  themePreset: CardBackgroundTheme;
+  nameFont: CardFontStyle;
+  accentTone?: CardAccentTone;
+  promoHeadline?: string;
+  promoMessage?: string;
+  showStatsBadge?: boolean;
+}
+
 export interface UserProfile {
   id: string; // Document ID / auth UID
   userId: string; // Unique FME ID (e.g. FME1001)
@@ -53,6 +75,7 @@ export interface UserProfile {
   profilePic: string; // Avatar URL or avatar id
   avatarFrame?: AvatarFrameType; // Premium Frame design system
   cardPrivacy?: CardPrivacySettings; // Public/Private & details masking
+  cardCustomization?: CardCustomization; // Custom ID card theme, orientation, name font & QR promo copy
   walletBalance: number; // in ₹
   totalEarned: number; // in ₹
   totalWithdrawn: number; // in ₹
@@ -70,6 +93,8 @@ export interface UserProfile {
   paymentProofUploadedAt?: string;
   rejectionReason?: string;
   lastPaymentMethod?: 'upi' | 'stripe' | 'qr';
+  mustChangePassword?: boolean;
+  createdBySponsorId?: string;
 }
 
 export interface Transaction {

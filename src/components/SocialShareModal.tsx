@@ -214,6 +214,21 @@ export const SocialShareModal: React.FC<SocialShareModalProps> = ({
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              {/* WhatsApp Direct Share Button */}
+              <button
+                type="button"
+                onClick={handleShareWhatsApp}
+                className="flex items-center justify-center gap-2 py-3 px-3 rounded-2xl bg-[#25D366] hover:bg-[#1ebe5b] active:scale-95 text-white font-black text-xs shadow-md transition-all cursor-pointer group"
+              >
+                <div className="w-6 h-6 rounded-full bg-white/20 flex items-center justify-center shrink-0">
+                  <MessageSquare className="w-3.5 h-3.5 text-white" />
+                </div>
+                <div className="text-left">
+                  <div className="leading-tight">WhatsApp शेयर</div>
+                  <div className="text-[9px] font-normal opacity-95">प्री-फिल्ड मैसेज</div>
+                </div>
+              </button>
+
               {/* Telegram Primary Share Button */}
               <button
                 type="button"
@@ -228,22 +243,6 @@ export const SocialShareModal: React.FC<SocialShareModalProps> = ({
                   <div className="text-[9px] font-normal opacity-90">1-क्लिक शेयर</div>
                 </div>
               </button>
-
-              {/* Telegram Official Channel Join */}
-              <a
-                href="https://t.me/freshmoneyearn"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center justify-center gap-2 py-3 px-3 rounded-2xl bg-[#229ED9] hover:bg-[#1d8bc0] active:scale-95 text-white font-black text-xs shadow-md transition-all cursor-pointer group"
-              >
-                <div className="w-6 h-6 rounded-full bg-white/20 flex items-center justify-center shrink-0">
-                  <Send className="w-3.5 h-3.5 text-white" />
-                </div>
-                <div className="text-left">
-                  <div className="leading-tight">FME Telegram</div>
-                  <div className="text-[9px] font-normal opacity-90">ऑफिशियल चैनल</div>
-                </div>
-              </a>
 
               {/* Native Web Share */}
               <button

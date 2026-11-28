@@ -37,8 +37,9 @@ import {
   Flame,
   Layers,
   Lock,
+  UserPlus,
 } from 'lucide-react';
-import { UserProfile, WithdrawalRequest, Transaction, PlanType, LeaderboardMember, ActivityLogItem, IncomeModelType } from '../types';
+import { UserProfile, WithdrawalRequest, Transaction, PlanType, LeaderboardMember, ActivityLogItem, IncomeModelType, CardCustomization } from '../types';
 import { PLANS, CONTACT_EMAIL, WHATSAPP_NUMBER, OFFICIAL_UPI_ID, OFFICIAL_UPI_NAME } from '../data/plans';
 import {
   requestWithdrawal,
@@ -54,6 +55,7 @@ import {
   DownlineReport,
 } from '../services/fmeService';
 import { compressImageFile } from '../utils/imageCompressor';
+import { buildReferralLink, copyToClipboard } from '../utils/urlHelpers';
 
 import { ReferralEarningsChart } from './ReferralEarningsChart';
 import { DownlineExplorer } from './DownlineExplorer';
@@ -72,6 +74,7 @@ import { PendingReferralDashboard } from './PendingReferralDashboard';
 import { FmeCommunityFeed } from './FmeCommunityFeed';
 import { FmeFriendsNetwork } from './FmeFriendsNetwork';
 import { FmeMessengerModal } from './FmeMessengerModal';
+import { ProfilePhotoEditorModal } from './ProfilePhotoEditorModal';
 import { useToast } from './Toast';
 
 const AVATAR_PRESETS = [
@@ -88,6 +91,7 @@ interface UserDashboardProps {
   onLogout: () => void;
   onRefreshUser: (updatedUser: UserProfile) => void;
   onOpenAdmin?: () => void;
+  onOpenSponsorJoin?: () => void;
 }
 
 export const UserDashboard: React.FC<UserDashboardProps> = ({
@@ -95,6 +99,7 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({
   onLogout,
   onRefreshUser,
   onOpenAdmin,
+  onOpenSponsorJoin,
 }) => {
   const { showToast } = useToast();
   const [copiedLink, setCopiedLink] = useState(false);
@@ -126,9 +131,9 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({
 
 
 
-  // Profile Edit Modal State
-
+  // Profile Edit & Photo Editor Modal States
   const [editProfileOpen, setEditProfileOpen] = useState(false);
+  const [photoEditorOpen, setPhotoEditorOpen] = useState(false);
   const [profileName, setProfileName] = useState(user.name);
   const [profileUpiId, setProfileUpiId] = useState(user.upiId);
   const [profileUpiName, setProfileUpiName] = useState(user.upiName);
@@ -162,7 +167,7 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({
   });
 
   const planInfo = PLANS.find((p) => p.id === user.plan) || PLANS[0];
-  const referralLink = `${window.location.origin}/?ref=${user.userId}`;
+  const referralLink = buildReferralLink(user.userId);
 
   useEffect(() => {
     loadDashboardData();
@@ -196,19 +201,19 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({
     setLeaderboardMembers(leaders);
   };
 
-  const handleCopyLink = () => {
-    navigator.clipboard.writeText(referralLink);
+  const handleCopyLink = async () => {
+    await copyToClipboard(referralLink);
     setCopiedLink(true);
     showToast(
-      'रेफ़रल लिंक कॉपी हुआ (Referral Copied)!',
+      'रेफ़रल लिंक कॉपी हुआ (Referral Link Copied)!',
       'लिंक क्लिपबोर्ड में कॉपी हो गया है। इसे दोस्तों व सोशल मीडिया पर शेयर करें।',
       'success'
     );
     setTimeout(() => setCopiedLink(false), 2500);
   };
 
-  const handleCopyCode = () => {
-    navigator.clipboard.writeText(user.userId);
+  const handleCopyCode = async () => {
+    await copyToClipboard(user.userId);
     setCopiedCode(true);
     showToast(
       'FME स्पॉन्सर आईडी कॉपी हुई!',
@@ -400,6 +405,14 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({
     }
   };
 
+  const handleUpdateCardCustomization = async (cardCustomization: CardCustomization) => {
+    const updated = await updateUserProfile(user.userId, { cardCustomization });
+    if (updated) {
+      onRefreshUser(updated);
+      showToast('डिजिटल ID कार्ड डिज़ाइन सेव हुआ!', 'आपका कस्टम लुक, फ़ॉन्ट व QR प्रमोशन संदेश लाइव अपडेट हो गया है।', 'success');
+    }
+  };
+
   const handlePaymentGatewaySuccess = async (details: {
     plan: PlanType;
     method: 'upi' | 'stripe' | 'qr';
@@ -441,14 +454,14 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({
   const l3Income = downlineReport.level3.reduce((sum, m) => sum + m.commissionEarnedForUser, 0) || user.level3Income;
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
+    <div className="max-w-6xl mx-auto px-3 sm:px-6 lg:px-8 py-6 sm:py-12 w-full">
       {/* Top Banner / Welcome Bar */}
-      <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm mb-8">
-        <div className="flex items-center gap-4">
+      <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 p-4 sm:p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm mb-6 sm:mb-8">
+        <div className="flex items-center gap-3 sm:gap-4 min-w-0 w-full md:w-auto">
           <div
             className="relative group cursor-pointer"
-            onClick={() => setEditProfileOpen(true)}
-            title="प्रोफाइल फोटो बदलें"
+            onClick={() => setPhotoEditorOpen(true)}
+            title="प्रोफाइल फोटो जोड़ें / एडजस्ट करें"
           >
             <img
               src={user.profilePic || AVATAR_PRESETS[0]}
@@ -547,6 +560,25 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({
             <span>एडमिन गाइड चैट</span>
           </button>
 
+          {/* Copy Referral Link Quick Button */}
+          <button
+            type="button"
+            onClick={handleCopyLink}
+            title={referralLink}
+            className={`px-3.5 py-2 rounded-xl text-xs font-black transition-all duration-200 active:scale-95 flex items-center gap-1.5 cursor-pointer shadow-xs ${
+              copiedLink
+                ? 'bg-[#ffe11b] text-slate-950 ring-2 ring-amber-400'
+                : 'bg-slate-900 hover:bg-slate-800 dark:bg-white dark:hover:bg-slate-100 text-white dark:text-slate-950'
+            }`}
+          >
+            {copiedLink ? (
+              <CheckCheck className="w-3.5 h-3.5 text-emerald-700" />
+            ) : (
+              <Copy className="w-3.5 h-3.5" />
+            )}
+            <span>{copiedLink ? 'Copied!' : 'Copy Referral Link'}</span>
+          </button>
+
           {/* Share via Social Quick Button */}
           <button
             type="button"
@@ -557,14 +589,38 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({
             <span>सोशल शेयर</span>
           </button>
 
+          {/* Add / Edit / Adjust Profile Photo (Always unlocked for every user) */}
+          <button
+            type="button"
+            onClick={() => setPhotoEditorOpen(true)}
+            className="px-3 py-2 rounded-xl text-xs font-bold border border-emerald-300 dark:border-emerald-700 bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:hover:bg-emerald-950 text-emerald-800 dark:text-emerald-200 transition-all duration-200 active:scale-95 flex items-center gap-1.5 cursor-pointer shadow-2xs"
+            title="प्रोफाइल फोटो जोड़ें / एडिट / एडजस्ट करें"
+          >
+            <Camera className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+            <span>फोटो एडिट</span>
+          </button>
+
+          {/* Sponsor Assisted Member Join */}
+          {onOpenSponsorJoin && (
+            <button
+              type="button"
+              onClick={onOpenSponsorJoin}
+              className="px-3 py-2 rounded-xl text-xs font-black bg-[#ffe11b] hover:bg-yellow-300 text-slate-950 transition-all duration-200 active:scale-95 flex items-center gap-1.5 cursor-pointer shadow-xs"
+              title="अपनी स्पॉन्सर ID से नया मेंबर जोड़ें"
+            >
+              <UserPlus className="w-3.5 h-3.5" />
+              <span>+ मेंबर जोड़ें</span>
+            </button>
+          )}
+
           {/* Edit Profile Button */}
           <button
             type="button"
             onClick={() => {
               if (user.planStatus !== 'active') {
                 showToast(
-                  'प्रोफाइल लॉक्ड है',
-                  'एडमिन द्वारा पेमेंट सत्यापित व स्वीकृत होने के बाद आप अपनी प्रोफाइल एडिट कर सकते हैं।',
+                  'प्रोफाइल बैंक विवरण लॉक्ड है',
+                  'आप अपनी फोटो अभी भी बदल सकते हैं। बैंक/UPI जानकारी एडमिन अप्रूवल के बाद अनलॉक होगी।',
                   'info'
                 );
                 return;
@@ -654,9 +710,12 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({
           copiedCode={copiedCode}
           onCopyLink={handleCopyLink}
           onCopyCode={handleCopyCode}
+          onShareWhatsApp={handleShareWhatsApp}
           onOpenSocialShare={() => setSocialShareOpen(true)}
           onOpenChat={() => setChatModalOpen(true)}
           onReuploadProof={() => dashboardProofInputRef.current?.click()}
+          onOpenPhotoEditor={() => setPhotoEditorOpen(true)}
+          onOpenSponsorJoin={onOpenSponsorJoin}
         />
       ) : (
         <>
@@ -667,33 +726,33 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({
             onViewTransactions={() => setDashboardTab('transactions')}
           />
 
-          {/* 🧭 USER DASHBOARD MAIN NAVIGATION TABS */}
-          <div className="flex items-center gap-1.5 p-1.5 rounded-2xl bg-slate-100 dark:bg-slate-800/80 mb-8 overflow-x-auto scrollbar-none border border-slate-200 dark:border-slate-700">
+          {/* 🧭 USER DASHBOARD MAIN NAVIGATION TABS — Responsive wrapping so all tabs fit on every screen */}
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:flex lg:flex-wrap items-stretch gap-1.5 p-1.5 rounded-2xl bg-slate-100 dark:bg-slate-800/80 mb-8 border border-slate-200 dark:border-slate-700">
         <button
           type="button"
           onClick={() => setDashboardTab('overview')}
-          className={`flex-1 min-w-[110px] py-2.5 px-3 rounded-xl text-xs font-black flex items-center justify-center gap-2 transition-all cursor-pointer ${
+          className={`lg:flex-1 py-2.5 px-2.5 sm:px-3 rounded-xl text-[11px] sm:text-xs font-black flex items-center justify-center gap-1.5 sm:gap-2 transition-all cursor-pointer ${
             dashboardTab === 'overview'
               ? 'bg-[#2874f0] text-white shadow-sm'
               : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
           }`}
         >
-          <TrendingUp className="w-4 h-4" />
-          <span>अवलोकन</span>
+          <TrendingUp className="w-4 h-4 shrink-0" />
+          <span className="truncate">अवलोकन</span>
         </button>
 
         <button
           type="button"
           onClick={() => setDashboardTab('community')}
-          className={`flex-1 min-w-[145px] py-2.5 px-3 rounded-xl text-xs font-black flex items-center justify-center gap-2 transition-all cursor-pointer ${
+          className={`lg:flex-1 py-2.5 px-2.5 sm:px-3 rounded-xl text-[11px] sm:text-xs font-black flex items-center justify-center gap-1.5 sm:gap-2 transition-all cursor-pointer ${
             dashboardTab === 'community'
               ? 'bg-gradient-to-r from-orange-500 to-amber-500 text-white shadow-sm ring-2 ring-orange-400/50'
               : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
           }`}
         >
-          <span className="text-sm">🌐</span>
-          <span>कम्युनिटी फ़ीड</span>
-          <span className="px-1.5 py-0.2 rounded-full text-[9px] bg-rose-500 text-white font-black animate-pulse">
+          <span className="text-sm shrink-0">🌐</span>
+          <span className="truncate">कम्युनिटी फ़ीड</span>
+          <span className="px-1.5 py-0.2 rounded-full text-[9px] bg-rose-500 text-white font-black animate-pulse shrink-0">
             LIVE
           </span>
         </button>
@@ -701,14 +760,14 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({
         <button
           type="button"
           onClick={() => setDashboardTab('friends')}
-          className={`flex-1 min-w-[130px] py-2.5 px-3 rounded-xl text-xs font-black flex items-center justify-center gap-2 transition-all cursor-pointer ${
+          className={`lg:flex-1 py-2.5 px-2.5 sm:px-3 rounded-xl text-[11px] sm:text-xs font-black flex items-center justify-center gap-1.5 sm:gap-2 transition-all cursor-pointer ${
             dashboardTab === 'friends'
               ? 'bg-[#2874f0] text-white shadow-sm ring-2 ring-blue-400/50'
               : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
           }`}
         >
-          <Users className="w-4 h-4 text-blue-300" />
-          <span>दोस्त & नेटवर्क</span>
+          <Users className="w-4 h-4 text-blue-300 shrink-0" />
+          <span className="truncate">दोस्त & नेटवर्क</span>
         </button>
 
         <button
@@ -717,25 +776,25 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({
             setMessengerTargetId('FME_ADMIN');
             setMessengerOpen(true);
           }}
-          className="flex-1 min-w-[130px] py-2.5 px-3 rounded-xl text-xs font-black flex items-center justify-center gap-2 transition-all cursor-pointer bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-300 hover:bg-blue-100 border border-blue-200 dark:border-blue-800"
+          className="lg:flex-1 py-2.5 px-2.5 sm:px-3 rounded-xl text-[11px] sm:text-xs font-black flex items-center justify-center gap-1.5 sm:gap-2 transition-all cursor-pointer bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-300 hover:bg-blue-100 border border-blue-200 dark:border-blue-800"
         >
-          <MessageCircle className="w-4 h-4 text-blue-500" />
-          <span>मैसेंजर चैट</span>
-          <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping" />
+          <MessageCircle className="w-4 h-4 text-blue-500 shrink-0" />
+          <span className="truncate">मैसेंजर चैट</span>
+          <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping shrink-0" />
         </button>
 
         <button
           type="button"
           onClick={() => setDashboardTab('activity')}
-          className={`flex-1 min-w-[150px] py-2.5 px-3 rounded-xl text-xs font-black flex items-center justify-center gap-2 transition-all cursor-pointer ${
+          className={`lg:flex-1 py-2.5 px-2.5 sm:px-3 rounded-xl text-[11px] sm:text-xs font-black flex items-center justify-center gap-1.5 sm:gap-2 transition-all cursor-pointer ${
             dashboardTab === 'activity'
               ? 'bg-[#2874f0] text-white shadow-sm ring-2 ring-emerald-400/50'
               : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
           }`}
         >
-          <Layers className="w-4 h-4 text-emerald-300" />
-          <span>गतिविधि टाइमलाइन</span>
-          <span className="px-1.5 py-0.5 rounded-full text-[10px] bg-white/20 text-white font-mono">
+          <Layers className="w-4 h-4 text-emerald-300 shrink-0" />
+          <span className="truncate">गतिविधि टाइमलाइन</span>
+          <span className="px-1.5 py-0.5 rounded-full text-[10px] bg-white/20 text-white font-mono shrink-0">
             {activityItems.length}
           </span>
         </button>
@@ -743,31 +802,28 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({
         <button
           type="button"
           onClick={() => setDashboardTab('leaderboard')}
-          className={`flex-1 min-w-[145px] py-2.5 px-3 rounded-xl text-xs font-black flex items-center justify-center gap-2 transition-all cursor-pointer ${
+          className={`lg:flex-1 py-2.5 px-2.5 sm:px-3 rounded-xl text-[11px] sm:text-xs font-black flex items-center justify-center gap-1.5 sm:gap-2 transition-all cursor-pointer ${
             dashboardTab === 'leaderboard'
               ? 'bg-[#2874f0] text-white shadow-sm ring-2 ring-yellow-400/50'
               : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
           }`}
         >
-          <Trophy className="w-4 h-4 text-yellow-300" />
-          <span>लीडरबोर्ड TOP 10</span>
-          <span className="px-1.5 py-0.5 rounded-full text-[9px] bg-gradient-to-r from-amber-400 to-yellow-500 text-slate-950 font-black">
-            TOP 10
-          </span>
+          <Trophy className="w-4 h-4 text-yellow-300 shrink-0" />
+          <span className="truncate">लीडरबोर्ड TOP 10</span>
         </button>
 
         <button
           type="button"
           onClick={() => setDashboardTab('transactions')}
-          className={`flex-1 min-w-[140px] py-2.5 px-3 rounded-xl text-xs font-black flex items-center justify-center gap-2 transition-all cursor-pointer ${
+          className={`lg:flex-1 py-2.5 px-2.5 sm:px-3 rounded-xl text-[11px] sm:text-xs font-black flex items-center justify-center gap-1.5 sm:gap-2 transition-all cursor-pointer ${
             dashboardTab === 'transactions'
               ? 'bg-[#2874f0] text-white shadow-sm ring-2 ring-blue-400/50'
               : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
           }`}
         >
-          <History className="w-4 h-4" />
-          <span>लेन-देन इतिहास</span>
-          <span className="px-1.5 py-0.5 rounded-full text-[10px] bg-white/20 text-white font-mono">
+          <History className="w-4 h-4 shrink-0" />
+          <span className="truncate">लेन-देन इतिहास</span>
+          <span className="px-1.5 py-0.5 rounded-full text-[10px] bg-white/20 text-white font-mono shrink-0">
             {transactions.length}
           </span>
         </button>
@@ -775,27 +831,27 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({
         <button
           type="button"
           onClick={() => setDashboardTab('team')}
-          className={`flex-1 min-w-[130px] py-2.5 px-3 rounded-xl text-xs font-black flex items-center justify-center gap-2 transition-all cursor-pointer ${
+          className={`lg:flex-1 py-2.5 px-2.5 sm:px-3 rounded-xl text-[11px] sm:text-xs font-black flex items-center justify-center gap-1.5 sm:gap-2 transition-all cursor-pointer ${
             dashboardTab === 'team'
               ? 'bg-[#2874f0] text-white shadow-sm'
               : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
           }`}
         >
-          {activeModel === 'direct' ? <Sparkles className="w-4 h-4 text-emerald-300" /> : <Users className="w-4 h-4" />}
-          <span>{activeModel === 'direct' ? `डायरेक्ट नेटवर्क (${l1Count})` : `3-लेवल टीम (${l1Count + l2Count + l3Count})`}</span>
+          {activeModel === 'direct' ? <Sparkles className="w-4 h-4 text-emerald-300 shrink-0" /> : <Users className="w-4 h-4 shrink-0" />}
+          <span className="truncate">{activeModel === 'direct' ? `डायरेक्ट (${l1Count})` : `3-लेवल टीम (${l1Count + l2Count + l3Count})`}</span>
         </button>
 
         <button
           type="button"
           onClick={() => setDashboardTab('idcard')}
-          className={`flex-1 min-w-[120px] py-2.5 px-3 rounded-xl text-xs font-black flex items-center justify-center gap-2 transition-all cursor-pointer ${
+          className={`col-span-2 sm:col-span-1 lg:flex-1 py-2.5 px-2.5 sm:px-3 rounded-xl text-[11px] sm:text-xs font-black flex items-center justify-center gap-1.5 sm:gap-2 transition-all cursor-pointer ${
             dashboardTab === 'idcard'
               ? 'bg-[#2874f0] text-white shadow-sm'
               : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
           }`}
         >
-          <CreditCard className="w-4 h-4" />
-          <span>ID कार्ड</span>
+          <CreditCard className="w-4 h-4 shrink-0" />
+          <span className="truncate">ID कार्ड</span>
         </button>
       </div>
 
@@ -810,8 +866,8 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({
               setMessengerTargetId(targetId);
               setMessengerOpen(true);
             }}
-            onOpenJoinWithSponsor={(sponsorId) => {
-              navigator.clipboard.writeText(`${window.location.origin}/?ref=${sponsorId}`);
+            onOpenJoinWithSponsor={async (sponsorId) => {
+              await copyToClipboard(buildReferralLink(sponsorId));
               showToast('रेफरल लिंक कॉपी हुआ!', `स्पॉन्सर ID ${sponsorId} का लिंक कॉपी हो गया।`, 'success');
             }}
           />
@@ -1397,6 +1453,8 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({
             isOwner={true}
             onUpdatePrivacy={handleUpdateCardPrivacy}
             onSelectFrame={handleSelectAvatarFrame}
+            onUpdateCustomization={handleUpdateCardCustomization}
+            onEditPhoto={() => setPhotoEditorOpen(true)}
           />
         </div>
       )}
@@ -1664,18 +1722,40 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({
                   ) : (
                     <Copy className="w-4 h-4 text-slate-900" />
                   )}
-                  <span>{copiedLink ? 'लिंक कॉपी हुआ ✓' : 'रेफ़रल कॉपी'}</span>
+                  <span>{copiedLink ? 'लिंक कॉपी हुआ ✓' : 'Copy Referral Link'}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleShareWhatsApp}
+                  className="py-2.5 px-3.5 rounded-xl bg-[#25D366] hover:bg-[#1ebe5b] active:scale-95 text-white font-black text-xs flex items-center gap-1.5 cursor-pointer transition-all duration-200 shadow-sm"
+                  title="सीधे WhatsApp पर प्री-फिल्ड संदेश के साथ शेयर करें"
+                >
+                  <MessageSquare className="w-3.5 h-3.5" />
+                  <span>WhatsApp डायरेक्ट शेयर</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => setSocialShareOpen(true)}
                   className="py-2.5 px-3.5 rounded-xl bg-yellow-400 hover:bg-yellow-300 active:scale-95 text-slate-950 font-black text-xs flex items-center gap-1.5 cursor-pointer transition-all duration-200 shadow-sm"
-                  title="WhatsApp, Telegram व सोशल मीडिया संदेश जनरेटर खोलें"
+                  title="Telegram, QR कोड व सभी सोशल मीडिया विकल्प"
                 >
-                  <Send className="w-3.5 h-3.5" />
-                  <span>WhatsApp शेयर</span>
+                  <Share2 className="w-3.5 h-3.5" />
+                  <span>अन्य ऐप्स / QR</span>
                 </button>
+
+                {onOpenSponsorJoin && (
+                  <button
+                    type="button"
+                    onClick={onOpenSponsorJoin}
+                    className="py-2.5 px-3.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/30 active:scale-95 text-white font-black text-xs flex items-center gap-1.5 cursor-pointer transition-all duration-200"
+                    title="अपनी स्पॉन्सर ID से किसी नए सदस्य को जोड़ें"
+                  >
+                    <UserPlus className="w-3.5 h-3.5 text-[#ffe11b]" />
+                    <span>+ नया मेंबर जोड़ें</span>
+                  </button>
+                )}
               </div>
             </div>
           </div>
@@ -1771,7 +1851,7 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({
               </div>
 
               {/* Top 3 Quick Preview */}
-              <div className="grid grid-cols-3 gap-2 text-center">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-center">
                 {leaderboardMembers.slice(0, 3).map((m, idx) => (
                   <div
                     key={m.userId}
@@ -1897,49 +1977,49 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({
               </div>
 
               <div className="space-y-2.5 text-xs">
-                <div className="flex justify-between py-1.5 border-b border-slate-100 dark:border-slate-800">
+                <div className="flex flex-wrap justify-between items-center gap-2 py-1.5 border-b border-slate-100 dark:border-slate-800">
                   <span className="text-slate-500">UPI ID:</span>
-                  <span className="font-mono font-bold text-slate-900 dark:text-white">{user.upiId}</span>
+                  <span className="font-mono font-bold text-slate-900 dark:text-white break-all text-right">{user.upiId}</span>
                 </div>
-                <div className="flex justify-between py-1.5 border-b border-slate-100 dark:border-slate-800">
+                <div className="flex flex-wrap justify-between items-center gap-2 py-1.5 border-b border-slate-100 dark:border-slate-800">
                   <span className="text-slate-500">खाताधारक नाम:</span>
-                  <span className="font-bold text-slate-900 dark:text-white">{user.upiName}</span>
+                  <span className="font-bold text-slate-900 dark:text-white break-words text-right">{user.upiName}</span>
                 </div>
-                <div className="flex justify-between py-1.5 border-b border-slate-100 dark:border-slate-800">
+                <div className="flex flex-wrap justify-between items-center gap-2 py-1.5 border-b border-slate-100 dark:border-slate-800">
                   <span className="text-slate-500">WhatsApp नंबर:</span>
-                  <span className="font-bold text-slate-900 dark:text-white">{user.whatsapp}</span>
+                  <span className="font-bold text-slate-900 dark:text-white break-all text-right">{user.whatsapp}</span>
                 </div>
-                <div className="flex justify-between py-1.5">
+                <div className="flex flex-wrap justify-between items-center gap-2 py-1.5">
                   <span className="text-slate-500">Telegram ID:</span>
-                  <span className="font-bold text-slate-900 dark:text-white">{user.telegram || 'दर्ज नहीं'}</span>
+                  <span className="font-bold text-slate-900 dark:text-white break-all text-right">{user.telegram || 'दर्ज नहीं'}</span>
                 </div>
               </div>
             </div>
 
-            <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
+            <div className="p-4 sm:p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
               <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                <Users className="w-4 h-4 text-emerald-600" />
+                <Users className="w-4 h-4 text-emerald-600 shrink-0" />
                 <span>स्पॉन्सर व नेटवर्क जानकारी</span>
               </h3>
 
               <div className="space-y-2.5 text-xs">
-                <div className="flex justify-between py-1.5 border-b border-slate-100 dark:border-slate-800">
+                <div className="flex flex-wrap justify-between items-center gap-2 py-1.5 border-b border-slate-100 dark:border-slate-800">
                   <span className="text-slate-500">स्पॉन्सर का नाम:</span>
-                  <span className="font-bold text-slate-900 dark:text-white">{user.sponsorName}</span>
+                  <span className="font-bold text-slate-900 dark:text-white break-words text-right">{user.sponsorName}</span>
                 </div>
-                <div className="flex justify-between py-1.5 border-b border-slate-100 dark:border-slate-800">
+                <div className="flex flex-wrap justify-between items-center gap-2 py-1.5 border-b border-slate-100 dark:border-slate-800">
                   <span className="text-slate-500">स्पॉन्सर FME ID:</span>
-                  <span className="font-mono font-bold text-[#2874f0]">{user.sponsorId}</span>
+                  <span className="font-mono font-bold text-[#2874f0] break-all text-right">{user.sponsorId}</span>
                 </div>
-                <div className="flex justify-between py-1.5 border-b border-slate-100 dark:border-slate-800">
+                <div className="flex flex-wrap justify-between items-center gap-2 py-1.5 border-b border-slate-100 dark:border-slate-800">
                   <span className="text-slate-500">रजिस्ट्रेशन तिथि:</span>
-                  <span className="text-slate-700 dark:text-slate-300">
+                  <span className="text-slate-700 dark:text-slate-300 text-right">
                     {new Date(user.createdAt).toLocaleDateString('hi-IN')}
                   </span>
                 </div>
-                <div className="flex justify-between py-1.5">
+                <div className="flex flex-wrap justify-between items-center gap-2 py-1.5">
                   <span className="text-slate-500">सर्विस प्लान:</span>
-                  <span className="font-bold text-emerald-600 dark:text-emerald-400">₹{user.plan} (वन-टाइम)</span>
+                  <span className="font-bold text-emerald-600 dark:text-emerald-400 text-right">₹{user.plan} (वन-टाइम)</span>
                 </div>
               </div>
             </div>
@@ -2039,11 +2119,24 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({
             </p>
 
             <form onSubmit={handleSaveProfile} className="space-y-4">
-              {/* Avatar Selector */}
+              {/* Avatar Selector + Custom Photo Upload & Crop Trigger */}
               <div>
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-2">
-                  प्रोफाइल अवतार चुनें (Choose Avatar)
-                </label>
+                <div className="flex items-center justify-between mb-2">
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
+                    प्रोफाइल फोटो चुनें या कस्टम एडजस्ट करें
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditProfileOpen(false);
+                      setPhotoEditorOpen(true);
+                    }}
+                    className="px-2.5 py-1 rounded-lg bg-[#2874f0] hover:bg-blue-600 text-white text-[11px] font-black flex items-center gap-1 cursor-pointer"
+                  >
+                    <Camera className="w-3 h-3" />
+                    <span>फोटो अपलोड & एडजस्ट</span>
+                  </button>
+                </div>
                 <div className="flex items-center gap-2.5 flex-wrap">
                   {AVATAR_PRESETS.map((avatar, idx) => (
                     <button
@@ -2270,6 +2363,14 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({
         onClose={() => setMessengerOpen(false)}
         currentUser={user}
         initialTargetUserId={messengerTargetId}
+      />
+
+      {/* 📷 INTERACTIVE PROFILE PHOTO UPLOAD / EDIT / ADJUST MODAL */}
+      <ProfilePhotoEditorModal
+        isOpen={photoEditorOpen}
+        onClose={() => setPhotoEditorOpen(false)}
+        user={user}
+        onPhotoSaved={onRefreshUser}
       />
     </div>
   );

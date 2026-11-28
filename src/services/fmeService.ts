@@ -1,4 +1,4 @@
-import { db } from '../firebase';
+import { db, validateFirestoreConnection } from '../firebase';
 import {
   collection,
   doc,
@@ -27,6 +27,11 @@ import {
   SocialPost,
   SocialComment,
 } from '../types';
+import {
+  ALL_TIME_TOP_EARNERS,
+  topEarnerToPublicProfile,
+  leaderboardHeroToPublicProfile,
+} from '../data/topEarners';
 import {
   PLANS,
   CONTACT_EMAIL,
@@ -770,14 +775,28 @@ export async function findUserForRecovery(identifier: string): Promise<UserProfi
   );
 }
 
-// Account recovery: Reset password
+// Account recovery: Reset password (with optional secondary contact verification)
 export async function resetUserPassword(
   identifier: string,
-  newPassword: string
+  newPassword: string,
+  verifyContact?: string
 ): Promise<{ success: boolean; message: string; user?: UserProfile }> {
   const user = await findUserForRecovery(identifier);
   if (!user) {
     return { success: false, message: 'इस विवरण से कोई भी FME खाता नहीं मिला।' };
+  }
+
+  if (verifyContact !== undefined) {
+    const cleanContact = verifyContact.trim().toLowerCase();
+    const matchesPhone = user.whatsapp && user.whatsapp.trim().toLowerCase() === cleanContact;
+    const matchesEmail = user.email && user.email.trim().toLowerCase() === cleanContact;
+    const matchesUpi = user.upiId && user.upiId.trim().toLowerCase() === cleanContact;
+    if (!cleanContact || (!matchesPhone && !matchesEmail && !matchesUpi)) {
+      return {
+        success: false,
+        message: 'सुरक्षा सत्यापन विफल: पंजीकृत मोबाइल नंबर, ईमेल या UPI ID मेल नहीं खाती।',
+      };
+    }
   }
 
   // Update in Firestore
@@ -789,6 +808,7 @@ export async function resetUserPassword(
       if (u.userId === user.userId || u.id === user.id) {
         await updateDoc(doc(db, 'users', d.id), {
           password: newPassword,
+          mustChangePassword: false,
         });
         break;
       }
@@ -802,6 +822,7 @@ export async function resetUserPassword(
   const idx = local.findIndex((u) => u.userId === user.userId || u.id === user.id);
   if (idx !== -1) {
     local[idx].password = newPassword;
+    local[idx].mustChangePassword = false;
     saveLocalUsers(local);
     return {
       success: true,
@@ -813,8 +834,41 @@ export async function resetUserPassword(
   return {
     success: true,
     message: `पासवर्ड सफलतापूर्वक अपडेट हो गया! आपकी FME ID: ${user.userId}`,
-    user,
+    user: { ...user, password: newPassword, mustChangePassword: false },
   };
+}
+
+// Mandatory first-login password change for sponsor-created or flagged accounts
+export async function completeMandatoryPasswordChange(
+  userId: string,
+  newPassword: string
+): Promise<UserProfile | null> {
+  const cleanPassword = newPassword.trim();
+  if (!cleanPassword) return null;
+
+  const users = await getAllUsers();
+  const idx = users.findIndex((u) => u.userId === userId || u.id === userId);
+  if (idx === -1) return null;
+
+  const updated: UserProfile = {
+    ...users[idx],
+    password: cleanPassword,
+    mustChangePassword: false,
+  };
+  users[idx] = updated;
+
+  try {
+    await setDoc(doc(db, 'users', updated.id), updated, { merge: true });
+  } catch (err) {
+    console.warn('Firestore completeMandatoryPasswordChange fallback:', err);
+  }
+
+  saveLocalUsers(users);
+  const current = getCurrentSessionUser();
+  if (current && (current.userId === userId || current.id === userId || current.userId === updated.userId)) {
+    setCurrentSessionUser(updated);
+  }
+  return updated;
 }
 
 // Lookup sponsor by ID or username
@@ -840,15 +894,30 @@ export async function lookupSponsor(sponsorIdOrUsername: string): Promise<UserPr
     console.warn('Firestore lookupSponsor fallback:', e);
   }
 
-  // Fallback to local cache
+  // Fallback to local cache & Top Earners / Leaderboard Heroes
   const local = getLocalUsers();
-  return (
-    local.find(
-      (u) =>
-        u.userId.toLowerCase() === cleanId.toLowerCase() ||
-        u.username.toLowerCase() === cleanId.toLowerCase()
-    ) || null
+  const localMatch = local.find(
+    (u) =>
+      u.userId.toLowerCase() === cleanId.toLowerCase() ||
+      u.username.toLowerCase() === cleanId.toLowerCase()
   );
+  if (localMatch) return localMatch;
+
+  const topEarnerMatch = ALL_TIME_TOP_EARNERS.find(
+    (e) =>
+      e.userId.toLowerCase() === cleanId.toLowerCase() ||
+      e.username.toLowerCase() === cleanId.toLowerCase()
+  );
+  if (topEarnerMatch) return topEarnerToPublicProfile(topEarnerMatch);
+
+  const heroMatch = SEED_LEADERBOARD_COMMUNITY_HEROES.find(
+    (h) =>
+      h.userId.toLowerCase() === cleanId.toLowerCase() ||
+      h.username.toLowerCase() === cleanId.toLowerCase()
+  );
+  if (heroMatch) return leaderboardHeroToPublicProfile(heroMatch);
+
+  return null;
 }
 
 // Register a new user
@@ -867,6 +936,8 @@ export async function registerUser(data: {
   profilePic?: string;
   password?: string;
   paymentProof?: string;
+  mustChangePassword?: boolean;
+  createdBySponsorId?: string;
 }): Promise<UserProfile> {
   const localUsers = getLocalUsers();
   // Generate ID adhering strictly to FME + PLAN + INITIALS + SERIAL (e.g. FME100VK01) or use client auto-populated ID
@@ -874,6 +945,8 @@ export async function registerUser(data: {
   const sponsor = await lookupSponsor(data.sponsorId);
   const sponsorId = sponsor ? sponsor.userId : DEFAULT_ADMIN.userId;
   const sponsorName = sponsor ? sponsor.name : DEFAULT_ADMIN.name;
+
+  const isSponsorCreated = Boolean(data.createdBySponsorId);
 
   const newUser: UserProfile = {
     id: `fme-${Date.now()}-${Math.random().toString(36).substr(2, 5)}`,
@@ -905,6 +978,8 @@ export async function registerUser(data: {
     level3Income: 0,
     createdAt: new Date().toISOString(),
     password: data.password || '123456',
+    mustChangePassword: data.mustChangePassword ?? isSponsorCreated,
+    ...(data.createdBySponsorId ? { createdBySponsorId: data.createdBySponsorId } : {}),
     ...(data.paymentProof
       ? {
           paymentProof: data.paymentProof,
@@ -1011,12 +1086,15 @@ export async function updateUserPaymentProof(userId: string, paymentProof: strin
 // Get all users (Admin view)
 export async function getAllUsers(): Promise<UserProfile[]> {
   try {
-    const usersRef = collection(db, 'users');
-    const snap = await getDocs(usersRef);
-    if (!snap.empty) {
-      const list = snap.docs.map((d) => d.data() as UserProfile);
-      saveLocalUsers(list);
-      return list;
+    const canConnect = await validateFirestoreConnection();
+    if (canConnect) {
+      const usersRef = collection(db, 'users');
+      const snap = await getDocs(usersRef);
+      if (!snap.empty) {
+        const list = snap.docs.map((d) => d.data() as UserProfile);
+        saveLocalUsers(list);
+        return list;
+      }
     }
   } catch (e) {
     console.warn('Firestore getAllUsers fallback:', e);
@@ -1984,9 +2062,12 @@ const STORAGE_SETTINGS = 'fme_system_settings_v3';
 
 export async function getSystemSettings(): Promise<SystemSettings> {
   try {
-    const snap = await getDoc(doc(db, 'settings', 'global'));
-    if (snap.exists()) {
-      return { ...DEFAULT_SETTINGS, ...snap.data() } as SystemSettings;
+    const canConnect = await validateFirestoreConnection();
+    if (canConnect) {
+      const snap = await getDoc(doc(db, 'system_settings', 'config'));
+      if (snap.exists()) {
+        return { ...DEFAULT_SETTINGS, ...snap.data() } as SystemSettings;
+      }
     }
   } catch (e) {}
 
@@ -2003,7 +2084,10 @@ export async function updateSystemSettings(updates: Partial<SystemSettings>): Pr
     const current = await getSystemSettings();
     const merged = { ...current, ...updates };
     localStorage.setItem(STORAGE_SETTINGS, JSON.stringify(merged));
-    await setDoc(doc(db, 'settings', 'global'), merged, { merge: true });
+    const canConnect = await validateFirestoreConnection();
+    if (canConnect) {
+      await setDoc(doc(db, 'system_settings', 'config'), merged, { merge: true });
+    }
     return true;
   } catch (e) {
     console.warn('updateSystemSettings fallback:', e);
@@ -2057,14 +2141,35 @@ export async function adminDeleteUser(userId: string): Promise<boolean> {
 }
 
 // Public Digital ID Card Viewer (Find user by ID with privacy applied)
-// Public Digital ID Card Viewer (Find user by ID with privacy applied)
 export async function getPublicCardUser(userId: string): Promise<UserProfile | null> {
+  const clean = (userId || '').trim().replace(/^@/, '').toLowerCase();
+  if (!clean) return null;
+
   const users = await getAllUsers();
   const match = users.find(
-    (u) => u.userId.toLowerCase() === userId.toLowerCase() || u.username.toLowerCase() === userId.toLowerCase()
+    (u) =>
+      (u.userId && u.userId.trim().toLowerCase() === clean) ||
+      (u.username && u.username.trim().toLowerCase() === clean)
   );
-  if (!match) return null;
-  return match;
+  if (match) return match;
+
+  // Also resolve Top Earners Section User IDs (e.g. FME5000RS01, FME3000AV02, ...)
+  const topEarner = ALL_TIME_TOP_EARNERS.find(
+    (e) =>
+      e.userId.trim().toLowerCase() === clean ||
+      e.username.trim().toLowerCase() === clean
+  );
+  if (topEarner) return topEarnerToPublicProfile(topEarner);
+
+  // Also resolve Dashboard Leaderboard Heroes IDs (e.g. FME8821, FME7732, ...)
+  const hero = SEED_LEADERBOARD_COMMUNITY_HEROES.find(
+    (h) =>
+      h.userId.trim().toLowerCase() === clean ||
+      h.username.trim().toLowerCase() === clean
+  );
+  if (hero) return leaderboardHeroToPublicProfile(hero);
+
+  return null;
 }
 
 // ==========================================

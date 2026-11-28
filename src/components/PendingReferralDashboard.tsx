@@ -17,12 +17,15 @@ import {
   FileCheck,
   Crown,
   Award,
+  Camera,
+  UserPlus,
 } from 'lucide-react';
 import { UserProfile } from '../types';
 import { PLANS, OFFICIAL_UPI_ID, OFFICIAL_UPI_NAME } from '../data/plans';
 import { DigitalIdCard } from './DigitalIdCard';
 import { FmeLogo } from './FmeLogo';
 import { useToast } from './Toast';
+import { copyToClipboard } from '../utils/urlHelpers';
 
 interface PendingReferralDashboardProps {
   user: UserProfile;
@@ -31,9 +34,12 @@ interface PendingReferralDashboardProps {
   copiedCode: boolean;
   onCopyLink: () => void;
   onCopyCode: () => void;
+  onShareWhatsApp: () => void;
   onOpenSocialShare: () => void;
   onOpenChat: () => void;
   onReuploadProof: () => void;
+  onOpenPhotoEditor: () => void;
+  onOpenSponsorJoin?: () => void;
 }
 
 export const PendingReferralDashboard: React.FC<PendingReferralDashboardProps> = ({
@@ -43,9 +49,12 @@ export const PendingReferralDashboard: React.FC<PendingReferralDashboardProps> =
   copiedCode,
   onCopyLink,
   onCopyCode,
+  onShareWhatsApp,
   onOpenSocialShare,
   onOpenChat,
   onReuploadProof,
+  onOpenPhotoEditor,
+  onOpenSponsorJoin,
 }) => {
   const { showToast } = useToast();
   const [copiedPosterIdx, setCopiedPosterIdx] = useState<number | null>(null);
@@ -89,8 +98,8 @@ export const PendingReferralDashboard: React.FC<PendingReferralDashboardProps> =
     },
   ];
 
-  const handleCopyPosterText = (text: string, idx: number) => {
-    navigator.clipboard.writeText(text);
+  const handleCopyPosterText = async (text: string, idx: number) => {
+    await copyToClipboard(text);
     setCopiedPosterIdx(idx);
     showToast(
       'पोस्टर संदेश कॉपी हुआ ✓',
@@ -171,11 +180,11 @@ export const PendingReferralDashboard: React.FC<PendingReferralDashboardProps> =
 
         {/* Verification Status & Telegram Fast-Track */}
         <div className="p-3.5 rounded-2xl bg-white dark:bg-slate-900 border border-amber-200 dark:border-amber-900 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 text-xs">
-          <div className="space-y-0.5">
+          <div className="space-y-0.5 min-w-0">
             <div className="text-[10px] text-slate-500 font-bold uppercase">
               प्राप्तकर्ता आधिकारिक खाता:
             </div>
-            <div className="font-mono font-bold text-slate-900 dark:text-white">
+            <div className="font-mono font-bold text-slate-900 dark:text-white break-all">
               {OFFICIAL_UPI_ID} ({OFFICIAL_UPI_NAME})
             </div>
             <div className="text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1">
@@ -247,16 +256,25 @@ export const PendingReferralDashboard: React.FC<PendingReferralDashboardProps> =
             {referralLink}
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={onCopyLink}
-              className={`py-2.5 px-4 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer transition-all active:scale-95 ${
+              className={`flex-1 sm:flex-none py-2.5 px-4 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer transition-all active:scale-95 ${
                 copiedLink ? 'bg-yellow-300 text-slate-950 ring-2 ring-white/50' : 'bg-white text-slate-950 hover:bg-slate-100'
               }`}
             >
               {copiedLink ? <CheckCheck className="w-4 h-4 text-emerald-800 animate-bounce" /> : <Copy className="w-4 h-4" />}
-              <span>{copiedLink ? 'कॉपी हुआ ✓' : 'रेफ़रल कॉपी'}</span>
+              <span>{copiedLink ? 'लिंक कॉपी हुआ ✓' : 'Copy Referral Link'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={onShareWhatsApp}
+              className="py-2.5 px-4 rounded-xl bg-[#25D366] hover:bg-[#20bd5a] text-white font-black text-xs flex items-center justify-center gap-1.5 transition-transform active:scale-95 shadow-md cursor-pointer"
+            >
+              <MessageSquare className="w-4 h-4" />
+              <span>WhatsApp शेयर</span>
             </button>
 
             <a
@@ -270,7 +288,32 @@ export const PendingReferralDashboard: React.FC<PendingReferralDashboardProps> =
               <Send className="w-4 h-4" />
               <span>Telegram शेयर</span>
             </a>
+
+            {onOpenSponsorJoin && (
+              <button
+                type="button"
+                onClick={onOpenSponsorJoin}
+                className="py-2.5 px-4 rounded-xl bg-[#ffe11b] hover:bg-yellow-300 text-slate-950 font-black text-xs flex items-center justify-center gap-1.5 transition-transform active:scale-95 shadow-md cursor-pointer"
+              >
+                <UserPlus className="w-4 h-4" />
+                <span>+ नया मेंबर जोड़ें</span>
+              </button>
+            )}
           </div>
+        </div>
+
+        <div className="pt-2 flex flex-wrap items-center justify-between gap-2 border-t border-white/15">
+          <span className="text-[11px] text-blue-100">
+            अपनी प्रोफाइल फोटो अभी सेट/एडजस्ट करें या अपने नीचे नया सदस्य जोड़ें:
+          </span>
+          <button
+            type="button"
+            onClick={onOpenPhotoEditor}
+            className="px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+          >
+            <Camera className="w-3.5 h-3.5 text-yellow-300" />
+            <span>फोटो जोड़ें / एडजस्ट करें</span>
+          </button>
         </div>
       </div>
 
@@ -386,7 +429,7 @@ export const PendingReferralDashboard: React.FC<PendingReferralDashboardProps> =
         </div>
 
         {/* Display Card with Built-in Lock Overlay */}
-        <DigitalIdCard user={user} isOwner={true} />
+        <DigitalIdCard user={user} isOwner={false} />
       </div>
     </div>
   );

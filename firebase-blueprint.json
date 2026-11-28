@@ -31,7 +31,10 @@
         "level3Income": { "type": "number", "description": "Income earned from Level 3" },
         "createdAt": { "type": "string", "description": "Registration date ISO string" },
         "paymentProof": { "type": "string", "description": "Base64 data URL or image of transaction payment proof screenshot for admin verification" },
-        "paymentProofUploadedAt": { "type": "string", "description": "Timestamp when payment screenshot proof was uploaded" }
+        "paymentProofUploadedAt": { "type": "string", "description": "Timestamp when payment screenshot proof was uploaded" },
+        "mustChangePassword": { "type": "boolean", "description": "True if user must change password upon first login (e.g. sponsor-created account)" },
+        "createdBySponsorId": { "type": "string", "description": "Sponsor userId if account was created via sponsor-assisted registration" },
+        "cardCustomization": { "type": "object", "description": "User-customized Digital ID card appearance, orientation, name font, and personal QR promotion copy" }
       },
       "required": ["userId", "username", "name", "email", "whatsapp", "upiId", "upiName", "plan"]
     },

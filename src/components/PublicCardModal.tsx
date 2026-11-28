@@ -19,6 +19,7 @@ interface PublicCardModalProps {
   isOpen: boolean;
   onClose: () => void;
   initialUserId?: string;
+  currentUser?: UserProfile | null;
   onJoinWithSponsor?: (sponsorId: string, plan: PlanType) => void;
 }
 
@@ -26,6 +27,7 @@ export const PublicCardModal: React.FC<PublicCardModalProps> = ({
   isOpen,
   onClose,
   initialUserId = '',
+  currentUser = null,
   onJoinWithSponsor,
 }) => {
   const [searchQuery, setSearchQuery] = useState(initialUserId);
@@ -70,7 +72,7 @@ export const PublicCardModal: React.FC<PublicCardModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/80 backdrop-blur-sm overflow-y-auto animate-in fade-in duration-200">
-      <div className="relative w-full max-w-lg rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl p-5 sm:p-6 my-auto max-h-[92vh] overflow-y-auto">
+      <div className="relative w-full max-w-2xl rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl p-4 sm:p-6 my-auto max-h-[92vh] overflow-y-auto">
         {/* Close Button */}
         <button
           type="button"
@@ -149,8 +151,8 @@ export const PublicCardModal: React.FC<PublicCardModalProps> = ({
               <div className="space-y-4">
                 <DigitalIdCard user={searchedUser} isOwner={false} />
 
-                {/* Direct Join under this Sponsor */}
-                {onJoinWithSponsor && (
+                {/* Direct Join under this Sponsor (Only shown to visitors who are NOT logged in) */}
+                {onJoinWithSponsor && !currentUser && (
                   <div className="p-4 rounded-2xl bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-900 flex flex-col sm:flex-row items-center justify-between gap-3">
                     <div>
                       <p className="text-[11px] font-bold text-blue-700 dark:text-blue-300">
@@ -185,6 +187,16 @@ export const PublicCardModal: React.FC<PublicCardModalProps> = ({
               त्वरित डेमो कार्ड देखें:
             </p>
             <div className="flex flex-wrap items-center justify-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchQuery('FME5000RS01');
+                  handleSearch('FME5000RS01');
+                }}
+                className="px-3 py-1.5 rounded-lg bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 hover:bg-amber-200 dark:hover:bg-amber-900 text-xs font-mono font-bold transition-colors cursor-pointer"
+              >
+                FME5000RS01 (राहुल शर्मा - टॉप #1)
+              </button>
               <button
                 type="button"
                 onClick={() => {

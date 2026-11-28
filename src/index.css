@@ -3,7 +3,11 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @layer base {
-  html, body {
+  html {
+    font-size: clamp(14px, 0.25vw + 13px, 16px);
+  }
+
+  html, body, #root {
     width: 100%;
     max-width: 100vw;
     overflow-x: hidden;
@@ -17,14 +21,17 @@
 
   *, ::before, ::after {
     box-sizing: border-box;
-    overflow-wrap: anywhere;
-    word-break: break-word;
+    overflow-wrap: break-word;
   }
 
-  /* Prevent elements from escaping mobile view */
-  button, input, select, textarea {
-    max-width: 100%;
+  /* Ensure flex/grid items can shrink smoothly inside narrow viewports */
+  .flex > *, .grid > * {
     min-width: 0;
+  }
+
+  /* Prevent interactive elements & media from escaping small mobile viewports */
+  button, input, select, textarea, a {
+    max-width: 100%;
   }
 
   /* Fluid mobile table containers */
@@ -33,8 +40,8 @@
     width: 100%;
   }
 
-  /* Responsive image containment */
-  img, svg, video {
+  /* Responsive image & media containment */
+  img, svg, video, iframe {
     max-width: 100%;
     height: auto;
   }
@@ -94,7 +101,7 @@
   animation-duration: 35s !important;
 }
 
-/* 🌈 Rainbow High-Contrast Text Animation (Crisp & High Contrast on all devices) */
+/* 🌈 Rainbow High-Contrast Text Animation (Crisp & High Contrast on Light & Dark modes) */
 @keyframes rainbow-shimmer {
   0% {
     background-position: 0% 50%;
@@ -107,24 +114,47 @@
   }
 }
 
+@keyframes progress {
+  0% {
+    width: 0%;
+  }
+  100% {
+    width: 100%;
+  }
+}
+
 .text-rainbow {
   background: linear-gradient(
     90deg,
-    #991b1b 0%,
+    #b91c1c 0%,
     #c2410c 18%,
     #b45309 34%,
     #047857 52%,
     #0369a1 70%,
     #6d28d9 86%,
-    #991b1b 100%
+    #b91c1c 100%
   );
   background-size: 200% auto;
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   animation: rainbow-shimmer 8s linear infinite;
-  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.3));
-  font-weight: 950;
+  font-weight: 900;
   display: inline;
+}
+
+.dark .text-rainbow {
+  background: linear-gradient(
+    90deg,
+    #fde047 0%,
+    #fb923c 20%,
+    #4ade80 45%,
+    #38bdf8 70%,
+    #e879f9 88%,
+    #fde047 100%
+  );
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
 }
 
 .text-rainbow-gold {
@@ -140,16 +170,29 @@
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   animation: rainbow-shimmer 7s linear infinite;
-  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.25));
-  font-weight: 950;
+  font-weight: 900;
   display: inline;
+}
+
+.dark .text-rainbow-gold {
+  background: linear-gradient(
+    90deg,
+    #fde047 0%,
+    #fbbf24 25%,
+    #34d399 50%,
+    #38bdf8 75%,
+    #fde047 100%
+  );
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
 }
 
 /* 🇮🇳 Indian Flag (Tiranga) Button Styles with Razor Sharp High Contrast Text */
 .btn-tiranga {
-  background: linear-gradient(135deg, #FF9933 0%, #FFA84E 28%, #FFFFFF 50%, #4ade80 72%, #138808 100%);
+  background: linear-gradient(135deg, #FF9933 0%, #FFB366 28%, #FFFFFF 50%, #86efac 74%, #22c55e 100%);
   color: #020617 !important;
-  font-weight: 950 !important;
+  font-weight: 900 !important;
   letter-spacing: 0.01em;
   border: 1.5px solid #ca8a04;
   box-shadow: 0 4px 14px rgba(255, 153, 51, 0.35), 0 2px 6px rgba(19, 136, 8, 0.25);
@@ -170,7 +213,7 @@
 .btn-tiranga-saffron {
   background: linear-gradient(135deg, #c2410c 0%, #ea580c 50%, #f97316 100%);
   color: #ffffff !important;
-  font-weight: 950;
+  font-weight: 900;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
   border: 1.5px solid #facc15;
   box-shadow: 0 4px 12px rgba(234, 88, 12, 0.35);
@@ -184,7 +227,7 @@
 .btn-tiranga-green {
   background: linear-gradient(135deg, #15803d 0%, #16a34a 50%, #22c55e 100%);
   color: #ffffff !important;
-  font-weight: 950;
+  font-weight: 900;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
   border: 1.5px solid #bef264;
   box-shadow: 0 4px 12px rgba(22, 163, 74, 0.35);
@@ -196,14 +239,21 @@
 }
 
 /* 🌤️ Sky & Indradhanush (Celestial Rainbow) Background Theme - Crystal Clear Reading */
-.bg-sky-indradhanush-light {
+@utility bg-sky-indradhanush-light {
   background:
     radial-gradient(circle at 50% -2%, rgba(255, 215, 0, 0.15) 0%, transparent 40%),
     radial-gradient(ellipse at 50% 0%, rgba(255, 153, 51, 0.1) 10%, rgba(56, 189, 248, 0.12) 35%, rgba(19, 136, 8, 0.06) 65%, transparent 85%),
     linear-gradient(180deg, #e0f2fe 0%, #f0f9ff 18%, #f8fafc 45%, #ffffff 100%);
 }
 
-.bg-sky-indradhanush-dark {
+@utility bg-sky-indradhanush-dark {
+  background:
+    radial-gradient(circle at 50% -2%, rgba(255, 215, 0, 0.18) 0%, transparent 40%),
+    radial-gradient(ellipse at 50% 0%, rgba(234, 88, 12, 0.18) 12%, rgba(14, 165, 233, 0.2) 45%, rgba(16, 185, 129, 0.15) 75%, transparent 95%),
+    linear-gradient(180deg, #07253a 0%, #03486e 18%, #0f172a 50%, #020617 100%);
+}
+
+.dark .bg-sky-indradhanush-light {
   background:
     radial-gradient(circle at 50% -2%, rgba(255, 215, 0, 0.18) 0%, transparent 40%),
     radial-gradient(ellipse at 50% 0%, rgba(234, 88, 12, 0.18) 12%, rgba(14, 165, 233, 0.2) 45%, rgba(16, 185, 129, 0.15) 75%, transparent 95%),
@@ -245,3 +295,61 @@
   animation: zoom-out-exit 0.25s ease-in forwards;
 }
 
+/* 🪪 Premium Digital ID Card Font Families & Metallic Textures */
+.font-royal-serif {
+  font-family: 'Cinzel', 'Playfair Display', 'Noto Sans Devanagari', serif;
+  letter-spacing: 0.03em;
+}
+
+.font-editorial-serif {
+  font-family: 'Playfair Display', 'Cormorant Garamond', 'Noto Sans Devanagari', serif;
+  letter-spacing: 0.015em;
+}
+
+.font-modern-display {
+  font-family: 'Outfit', 'Plus Jakarta Sans', 'Noto Sans Devanagari', sans-serif;
+  letter-spacing: -0.01em;
+}
+
+.font-classic-bold {
+  font-family: 'Cormorant Garamond', 'Playfair Display', 'Noto Sans Devanagari', serif;
+  letter-spacing: 0.02em;
+}
+
+.font-mono-tech {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes foil-sweep {
+  0% {
+    transform: translateX(-120%) skewX(-20deg);
+  }
+  50%, 100% {
+    transform: translateX(220%) skewX(-20deg);
+  }
+}
+
+.card-foil-sweep {
+  animation: foil-sweep 6s ease-in-out infinite;
+}
+
+/* Clean Print Layout for Digital ID Card */
+@media print {
+  body * {
+    visibility: hidden !important;
+  }
+  #fme-digital-id-print-area,
+  #fme-digital-id-print-area * {
+    visibility: visible !important;
+  }
+  #fme-digital-id-print-area {
+    position: fixed !important;
+    left: 50% !important;
+    top: 24px !important;
+    transform: translateX(-50%) !important;
+    width: 100% !important;
+    max-width: 600px !important;
+    box-shadow: none !important;
+  }
+}

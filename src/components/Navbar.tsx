@@ -21,11 +21,18 @@ import {
   Lock,
   Home,
   Crown,
+  Calculator,
+  Megaphone,
+  Workflow,
+  HelpCircle as QuestionIcon,
+  Phone,
+  LayoutGrid,
 } from 'lucide-react';
 import { ThemeToggle } from './ThemeToggle';
 import { UserProfile } from '../types';
 import { FmeLogo } from './FmeLogo';
 import { LiveAnnouncementBar } from './LiveAnnouncementBar';
+import { PopupFeatureType } from './FeaturePopupModal';
 
 export type InfoModalType = 'about' | 'privacy' | 'declaration' | 'guide' | 'govt' | 'disclaimer';
 
@@ -33,11 +40,13 @@ interface NavbarProps {
   isDark: boolean;
   onToggleTheme: () => void;
   currentUser: UserProfile | null;
-  onOpenAuth: (mode?: 'login' | 'register') => void;
+  onOpenAuth: (mode?: 'login' | 'register' | 'sponsor_join') => void;
   onOpenDashboard: () => void;
   onOpenAdmin: () => void;
   onOpenModal: (type: InfoModalType) => void;
   onOpenPublicCard: (cardId?: string) => void;
+  onOpenPopupFeature?: (feature: PopupFeatureType) => void;
+  onOpenSponsorJoin?: () => void;
   currentView: 'home' | 'dashboard' | 'admin';
   onNavigateHome: () => void;
   onOpenMessenger?: () => void;
@@ -53,6 +62,8 @@ export const Navbar: React.FC<NavbarProps> = ({
   onOpenAdmin,
   onOpenModal,
   onOpenPublicCard,
+  onOpenPopupFeature,
+  onOpenSponsorJoin,
   currentView,
   onNavigateHome,
   onOpenMessenger,
@@ -63,6 +74,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   const handleQuickSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    setMobileMenuOpen(false);
     if (quickSearchId.trim()) {
       onOpenPublicCard(quickSearchId.trim());
       setQuickSearchId('');
@@ -71,33 +83,35 @@ export const Navbar: React.FC<NavbarProps> = ({
     }
   };
 
-  const handleLinkClick = (href: string) => {
+  const handleFeatureClick = (feature: PopupFeatureType, fallbackSelector: string) => {
     setMobileMenuOpen(false);
+    if (onOpenPopupFeature) {
+      onOpenPopupFeature(feature);
+      return;
+    }
     if (currentView !== 'home') {
       onNavigateHome();
       setTimeout(() => {
-        const el = document.querySelector(href);
-        if (el) el.scrollIntoView({ behavior: 'smooth' });
+        document.querySelector(fallbackSelector)?.scrollIntoView({ behavior: 'smooth' });
       }, 100);
     } else {
-      const el = document.querySelector(href);
-      if (el) el.scrollIntoView({ behavior: 'smooth' });
+      document.querySelector(fallbackSelector)?.scrollIntoView({ behavior: 'smooth' });
     }
   };
 
   return (
     <>
-      <header className="sticky top-0 z-40 w-full bg-gradient-to-r from-[#0284c7] via-[#0369a1] to-[#0284c7] text-white shadow-lg border-b-2 border-yellow-400/80 transition-colors">
+      <header className="shrink-0 relative z-40 w-full bg-gradient-to-r from-[#0284c7] via-[#0369a1] to-[#0284c7] text-white shadow-lg border-b-2 border-yellow-400/80 transition-colors">
       {/* 🔴 LIVE WEB INFORMATION RUNNING ANNOUNCEMENT TICKER */}
       <LiveAnnouncementBar
-        onOpenPlans={() => handleLinkClick('#plans')}
+        onOpenPlans={() => handleFeatureClick('plans', '#plans')}
         onOpenPublicCard={() => onOpenPublicCard()}
         onOpenModal={(type) => onOpenModal(type)}
       />
 
       <div className="max-w-7xl mx-auto px-2 sm:px-4 md:px-6 lg:px-8 w-full">
-        {/* Top Header Row */}
-        <div className="flex items-center justify-between min-h-[52px] sm:h-16 py-1.5 lg:py-0 gap-2 w-full">
+        {/* Top Header Row — Responsive flex-wrap so nothing ever overflows or gets cut off */}
+        <div className="flex flex-wrap items-center justify-between gap-2 py-2 min-h-[54px] w-full">
           {/* Logo / Brand Name (Strictly Single Line, Crystal Clear & Never Wrapped) */}
           <button
             type="button"
@@ -109,20 +123,24 @@ export const Navbar: React.FC<NavbarProps> = ({
             <FmeLogo variant="single-line" size="sm" withGlow={true} showTagline={false} className="hidden sm:flex" />
           </button>
 
-          {/* Mobile Quick Right Utility (Row 1 right on < lg screens: Join + Theme Toggle — always fits cleanly!) */}
-          <div className="flex lg:hidden items-center gap-1.5 shrink-0">
-            {!currentUser && (
-              <button
-                type="button"
-                onClick={() => onOpenAuth('register')}
-                title="नया रजिस्ट्रेशन"
-                className="btn-tiranga px-2 py-1 text-[10px] font-black rounded-lg shadow-sm transition-all cursor-pointer flex items-center gap-1 active:scale-95 shrink-0"
-              >
-                <UserPlus className="w-3 h-3 text-slate-950 shrink-0" />
-                <span className="whitespace-nowrap">Join</span>
-              </button>
-            )}
+          {/* Mobile Top-Right Controls: Always Visible Theme Toggle + Mobile Menu Button */}
+          <div className="flex lg:hidden items-center gap-1.5 shrink-0 ml-auto">
             <ThemeToggle isDark={isDark} onToggle={onToggleTheme} />
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen((prev) => !prev)}
+              aria-expanded={mobileMenuOpen}
+              aria-label={mobileMenuOpen ? 'मेनू बंद करें' : 'मेनू खोलें'}
+              title="सभी ऑप्शन्स व नेविगेशन मेनू"
+              className="px-2.5 py-1.5 text-xs font-black rounded-xl bg-yellow-400 hover:bg-yellow-300 text-slate-950 border border-yellow-200 shadow-sm flex items-center gap-1 cursor-pointer active:scale-95 transition-all shrink-0"
+            >
+              {mobileMenuOpen ? (
+                <X className="w-4 h-4 text-slate-950 shrink-0" />
+              ) : (
+                <Menu className="w-4 h-4 text-slate-950 shrink-0" />
+              )}
+              <span className="whitespace-nowrap">मेनू</span>
+            </button>
           </div>
 
           {/* Flipkart Style Global ID Card Search Bar (Desktop Extra-Large Screens) */}
@@ -146,8 +164,8 @@ export const Navbar: React.FC<NavbarProps> = ({
             </button>
           </form>
 
-          {/* Desktop Navigation Links */}
-          <nav className="hidden lg:flex items-center gap-2.5 xl:gap-3.5 text-xs font-bold text-white shrink-0">
+          {/* Desktop Navigation Links — flex-wrap prevents clipping; extra features open in Popup Modal */}
+          <nav className="hidden lg:flex flex-wrap items-center gap-2 xl:gap-3 text-xs font-bold text-white">
             <button
               type="button"
               onClick={onNavigateHome}
@@ -157,7 +175,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             </button>
             <button
               type="button"
-              onClick={() => handleLinkClick('#what-is-fme-poster')}
+              onClick={() => handleFeatureClick('what-is-fme', '#what-is-fme-poster')}
               className="hover:text-yellow-300 transition-colors cursor-pointer py-1 flex items-center gap-1 whitespace-nowrap"
             >
               <Sparkles className="w-3.5 h-3.5 text-yellow-300 fill-yellow-300" />
@@ -165,14 +183,14 @@ export const Navbar: React.FC<NavbarProps> = ({
             </button>
             <button
               type="button"
-              onClick={() => handleLinkClick('#plans')}
+              onClick={() => handleFeatureClick('plans', '#plans')}
               className="hover:text-yellow-300 transition-colors cursor-pointer py-1 whitespace-nowrap"
             >
               प्लान्स
             </button>
             <button
               type="button"
-              onClick={() => handleLinkClick('#top-earners')}
+              onClick={() => handleFeatureClick('top-earners', '#top-earners')}
               className="px-2 py-1 rounded-full bg-gradient-to-r from-amber-400/25 to-orange-500/25 border border-amber-300/60 hover:border-amber-300 text-amber-200 transition-all cursor-pointer flex items-center gap-1 shadow-sm whitespace-nowrap"
             >
               <Award className="w-3.5 h-3.5 text-amber-300 fill-amber-300 animate-pulse" />
@@ -180,7 +198,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             </button>
             <button
               type="button"
-              onClick={() => handleLinkClick('#community')}
+              onClick={() => handleFeatureClick('community', '#community')}
               className="hover:text-yellow-300 transition-colors cursor-pointer py-1 flex items-center gap-1 whitespace-nowrap"
             >
               <span>🌐 कम्युनिटी</span>
@@ -195,24 +213,16 @@ export const Navbar: React.FC<NavbarProps> = ({
             </button>
             <button
               type="button"
-              onClick={() => onOpenModal('govt')}
-              className="hover:text-yellow-300 transition-colors cursor-pointer py-1 flex items-center gap-1 whitespace-nowrap"
+              onClick={() => setMobileMenuOpen(true)}
+              className="px-2.5 py-1 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-slate-950 font-black transition-colors cursor-pointer flex items-center gap-1 whitespace-nowrap shadow-xs"
             >
-              <ShieldCheck className="w-3.5 h-3.5 text-emerald-300" />
-              <span>Govt रूल्स</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => onOpenModal('guide')}
-              className="hover:text-yellow-300 transition-colors cursor-pointer py-1 flex items-center gap-1 whitespace-nowrap"
-            >
-              <BookOpen className="w-3.5 h-3.5" />
-              <span>गाइड</span>
+              <LayoutGrid className="w-3.5 h-3.5" />
+              <span>सभी मेनू</span>
             </button>
           </nav>
 
-          {/* Desktop Right Action Buttons */}
-          <div className="hidden lg:flex items-center gap-1.5 shrink-0">
+          {/* Desktop Right Action Buttons — flex-wrap ensures zero overflow */}
+          <div className="hidden lg:flex flex-wrap items-center gap-1.5 shrink-0">
             {/* 🔒 Admin Panel */}
             <button
               type="button"
@@ -224,21 +234,34 @@ export const Navbar: React.FC<NavbarProps> = ({
               <span className="whitespace-nowrap">एडमिन</span>
             </button>
 
-            {/* 🔑 Login / Dashboard */}
+            {/* 🔑 Auth Isolation: If logged in show Dashboard + Sponsor Join ONLY (no Login/Self-Register) */}
             {currentUser ? (
-              <button
-                type="button"
-                onClick={onOpenDashboard}
-                title="यूज़र डैशबोर्ड खोलें"
-                className="px-3 py-1.5 text-xs font-black rounded-xl bg-[#ffe11b] hover:bg-yellow-400 text-slate-900 shadow-sm transition-all cursor-pointer flex items-center gap-1.5 shrink-0 active:scale-95 border border-yellow-300"
-              >
-                <img
-                  src={currentUser.profilePic || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=80&q=80'}
-                  alt="User"
-                  className="w-4 h-4 rounded-full object-cover border border-slate-900 shrink-0"
-                />
-                <span className="whitespace-nowrap font-black">डैशबोर्ड</span>
-              </button>
+              <>
+                <button
+                  type="button"
+                  onClick={onOpenDashboard}
+                  title="यूज़र डैशबोर्ड खोलें"
+                  className="px-3 py-1.5 text-xs font-black rounded-xl bg-[#ffe11b] hover:bg-yellow-400 text-slate-900 shadow-sm transition-all cursor-pointer flex items-center gap-1.5 shrink-0 active:scale-95 border border-yellow-300"
+                >
+                  <img
+                    src={currentUser.profilePic || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=80&q=80'}
+                    alt="User"
+                    className="w-4 h-4 rounded-full object-cover border border-slate-900 shrink-0"
+                  />
+                  <span className="whitespace-nowrap font-black">डैशबोर्ड</span>
+                </button>
+                {onOpenSponsorJoin && (
+                  <button
+                    type="button"
+                    onClick={onOpenSponsorJoin}
+                    title="अपने Sponsor ID से नया मेंबर जोड़ें"
+                    className="btn-tiranga px-2.5 py-1.5 text-xs font-black rounded-xl shadow-sm transition-all cursor-pointer flex items-center gap-1 active:scale-95 shrink-0"
+                  >
+                    <UserPlus className="w-3.5 h-3.5 text-slate-950 shrink-0" />
+                    <span className="whitespace-nowrap">+ मेंबर जोड़ें</span>
+                  </button>
+                )}
+              </>
             ) : (
               <div className="flex items-center gap-1.5 shrink-0">
                 <button
@@ -284,82 +307,84 @@ export const Navbar: React.FC<NavbarProps> = ({
           </div>
         </div>
 
-        {/* 📱 MOBILE HEADER ACTION BAR (ROW 2 — < lg SCREENS):
-            100% FIXED GRID (NO SCROLLBAR, ZERO CLIPPING, ALL 4 BUTTONS ALWAYS VISIBLE EVEN ON 320px PHONES) */}
-        <div className="lg:hidden grid grid-cols-4 gap-1.5 pb-2 pt-0.5 w-full border-t border-sky-400/25">
+        {/* 📱 MOBILE QUICK-ACCESS FLEX-WRAP ACTION ROW (< lg SCREENS):
+            Uses responsive flex-wrap so buttons wrap automatically without cutting off or scrolling */}
+        <div className="lg:hidden flex flex-wrap items-center gap-1.5 pb-2 pt-1.5 w-full border-t border-sky-400/25">
           {/* 1. 🔒 एडमिन पैनल */}
           <button
             type="button"
             onClick={onOpenAdmin}
             title="एडमिन पैनल (मास्टर सुरक्षा लॉक)"
-            className="w-full py-1.5 px-1 text-[10px] sm:text-xs font-black rounded-xl bg-gradient-to-r from-purple-800 via-indigo-900 to-purple-900 text-yellow-300 border border-purple-300/60 shadow-sm flex items-center justify-center gap-1 cursor-pointer active:scale-95 transition-all"
+            className="flex-1 min-w-[60px] py-1.5 px-1.5 sm:px-2 text-[11px] font-black rounded-xl bg-gradient-to-r from-purple-800 via-indigo-900 to-purple-900 text-yellow-300 border border-purple-300/60 shadow-sm flex items-center justify-center gap-1 cursor-pointer active:scale-95 transition-all"
           >
-            <Lock className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-yellow-300 shrink-0" />
+            <Lock className="w-3.5 h-3.5 text-yellow-300 shrink-0" />
             <span className="whitespace-nowrap">एडमिन</span>
           </button>
 
-          {/* 2. 🔑 Login या 👤 डैशबोर्ड */}
+          {/* 2. 🔑 Login या 👤 डैशबोर्ड + मेंबर जोड़ें */}
           {currentUser ? (
-            <button
-              type="button"
-              onClick={onOpenDashboard}
-              title="यूज़र डैशबोर्ड"
-              className="w-full py-1.5 px-1 text-[10px] sm:text-xs font-black rounded-xl bg-[#ffe11b] text-slate-950 border border-yellow-300 shadow-sm flex items-center justify-center gap-1 cursor-pointer active:scale-95 transition-all"
-            >
-              <LayoutDashboard className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-slate-950 shrink-0" />
-              <span className="whitespace-nowrap">डैशबोर्ड</span>
-            </button>
+            <>
+              <button
+                type="button"
+                onClick={onOpenDashboard}
+                title="यूज़र डैशबोर्ड"
+                className="flex-1 min-w-[68px] py-1.5 px-1.5 sm:px-2 text-[11px] font-black rounded-xl bg-[#ffe11b] text-slate-950 border border-yellow-300 shadow-sm flex items-center justify-center gap-1 cursor-pointer active:scale-95 transition-all"
+              >
+                <LayoutDashboard className="w-3.5 h-3.5 text-slate-950 shrink-0" />
+                <span className="whitespace-nowrap">डैशबोर्ड</span>
+              </button>
+              {onOpenSponsorJoin && (
+                <button
+                  type="button"
+                  onClick={onOpenSponsorJoin}
+                  title="अपनी ID से नया मेंबर जोड़ें"
+                  className="flex-1 min-w-[74px] btn-tiranga py-1.5 px-1.5 sm:px-2 text-[11px] font-black rounded-xl shadow-sm flex items-center justify-center gap-1 cursor-pointer active:scale-95 transition-all"
+                >
+                  <UserPlus className="w-3.5 h-3.5 text-slate-950 shrink-0" />
+                  <span className="whitespace-nowrap">+ मेंबर</span>
+                </button>
+              )}
+            </>
           ) : (
-            <button
-              type="button"
-              onClick={() => onOpenAuth('login')}
-              title="लॉगिन करें"
-              className="w-full py-1.5 px-1 text-[10px] sm:text-xs font-black rounded-xl bg-white text-sky-900 border border-white shadow-sm flex items-center justify-center gap-1 cursor-pointer active:scale-95 transition-all"
-            >
-              <LogIn className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-sky-600 shrink-0" />
-              <span className="whitespace-nowrap">Login</span>
-            </button>
+            <>
+              <button
+                type="button"
+                onClick={() => onOpenAuth('login')}
+                title="लॉगिन करें"
+                className="flex-1 min-w-[60px] py-1.5 px-1.5 sm:px-2 text-[11px] font-black rounded-xl bg-white text-sky-900 border border-white shadow-sm flex items-center justify-center gap-1 cursor-pointer active:scale-95 transition-all"
+              >
+                <LogIn className="w-3.5 h-3.5 text-sky-600 shrink-0" />
+                <span className="whitespace-nowrap">Login</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => onOpenAuth('register')}
+                title="नया रजिस्ट्रेशन"
+                className="flex-1 min-w-[56px] btn-tiranga py-1.5 px-1.5 sm:px-2 text-[11px] font-black rounded-xl shadow-sm flex items-center justify-center gap-1 cursor-pointer active:scale-95 transition-all"
+              >
+                <UserPlus className="w-3.5 h-3.5 text-slate-950 shrink-0" />
+                <span className="whitespace-nowrap">Join</span>
+              </button>
+            </>
           )}
 
           {/* 3. 💬 प्राइवेट चैट */}
-          {onOpenMessenger ? (
+          {onOpenMessenger && (
             <button
               type="button"
               onClick={onOpenMessenger}
               title="FME प्राइवेट चैट"
-              className="relative w-full py-1.5 px-1 text-[10px] sm:text-xs font-black rounded-xl bg-emerald-600 text-white border border-emerald-400/60 shadow-sm flex items-center justify-center gap-1 cursor-pointer active:scale-95 transition-all"
+              className="relative flex-1 min-w-[56px] py-1.5 px-1.5 sm:px-2 text-[11px] font-black rounded-xl bg-emerald-600 text-white border border-emerald-400/60 shadow-sm flex items-center justify-center gap-1 cursor-pointer active:scale-95 transition-all"
             >
-              <MessageSquare className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-white shrink-0" />
+              <MessageSquare className="w-3.5 h-3.5 text-white shrink-0" />
               <span className="whitespace-nowrap">चैट</span>
               {unreadChatCount > 0 && (
-                <span className="absolute -top-1.5 -right-1 min-w-[16px] h-[16px] px-1 bg-red-600 text-white text-[9px] font-black rounded-full flex items-center justify-center animate-pulse border border-white shadow-md">
+                <span className="ml-0.5 min-w-[16px] h-[16px] px-1 bg-red-600 text-white text-[9px] font-black rounded-full flex items-center justify-center animate-pulse border border-white shadow-sm">
                   {unreadChatCount > 99 ? '99+' : unreadChatCount}
                 </span>
               )}
             </button>
-          ) : (
-            <button
-              type="button"
-              onClick={() => onOpenPublicCard()}
-              title="ID कार्ड सर्च"
-              className="w-full py-1.5 px-1 text-[10px] sm:text-xs font-black rounded-xl bg-sky-500 text-white border border-sky-300/60 shadow-sm flex items-center justify-center gap-1 cursor-pointer active:scale-95 transition-all"
-            >
-              <CreditCard className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" />
-              <span className="whitespace-nowrap">ID कार्ड</span>
-            </button>
           )}
-
-          {/* 4. ☰ मेनू पॉपअप बटन ("button pop up me open hona chahiye") */}
-          <button
-            type="button"
-            onClick={() => setMobileMenuOpen(true)}
-            aria-label="मेनू पॉपअप खोलें"
-            title="सभी ऑप्शन्स पॉपअप"
-            className="w-full py-1.5 px-1 text-[10px] sm:text-xs font-black rounded-xl bg-yellow-400 hover:bg-yellow-300 text-slate-950 border border-yellow-200 shadow-sm flex items-center justify-center gap-1 cursor-pointer active:scale-95 transition-all"
-          >
-            <Menu className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-slate-950 shrink-0" />
-            <span className="whitespace-nowrap">मेनू</span>
-          </button>
         </div>
       </div>
     </header>
@@ -404,8 +429,8 @@ export const Navbar: React.FC<NavbarProps> = ({
 
             {/* Modal Scrollable Body */}
             <div className="p-3 sm:p-4 overflow-y-auto space-y-3.5 divide-y divide-slate-100 dark:divide-slate-800">
-              {/* 1. High Priority Direct Action Cards (Admin, Login, Register, Chat) */}
-              <div className="grid grid-cols-2 gap-2 pt-1">
+              {/* 1. High Priority Direct Action Cards — stack vertically on small screens */}
+              <div className="flex flex-col sm:grid sm:grid-cols-2 gap-2 pt-1">
                 {/* 🔒 Master Admin Button */}
                 <button
                   type="button"
@@ -413,7 +438,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                     setMobileMenuOpen(false);
                     onOpenAdmin();
                   }}
-                  className="p-3 rounded-xl bg-gradient-to-br from-purple-900 via-indigo-900 to-purple-950 text-left border-2 border-yellow-400/80 shadow-md cursor-pointer hover:brightness-110 active:scale-98 transition-all flex flex-col justify-between"
+                  className="w-full p-3 rounded-xl bg-gradient-to-br from-purple-900 via-indigo-900 to-purple-950 text-left border-2 border-yellow-400/80 shadow-md cursor-pointer hover:brightness-110 active:scale-98 transition-all flex flex-col justify-between"
                 >
                   <div className="flex items-center justify-between mb-1.5">
                     <span className="p-1.5 rounded-lg bg-yellow-400/25 text-yellow-300">
@@ -437,7 +462,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                       setMobileMenuOpen(false);
                       onOpenDashboard();
                     }}
-                    className="p-3 rounded-xl bg-gradient-to-br from-sky-600 to-blue-700 text-left border-2 border-sky-300 shadow-md cursor-pointer hover:brightness-110 active:scale-98 transition-all flex flex-col justify-between text-white"
+                    className="w-full p-3 rounded-xl bg-gradient-to-br from-sky-600 to-blue-700 text-left border-2 border-sky-300 shadow-md cursor-pointer hover:brightness-110 active:scale-98 transition-all flex flex-col justify-between text-white"
                   >
                     <div className="flex items-center justify-between mb-1.5">
                       <span className="p-1.5 rounded-lg bg-white/20">
@@ -449,7 +474,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                     </div>
                     <div>
                       <div className="text-xs font-black">👤 यूज़र डैशबोर्ड</div>
-                      <div className="text-[10px] text-sky-100 font-medium truncate">{currentUser.userId}</div>
+                      <div className="text-[10px] text-sky-100 font-medium break-all">{currentUser.userId}</div>
                     </div>
                   </button>
                 ) : (
@@ -459,7 +484,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                       setMobileMenuOpen(false);
                       onOpenAuth('login');
                     }}
-                    className="p-3 rounded-xl bg-gradient-to-br from-amber-400 to-yellow-500 text-left border-2 border-yellow-300 shadow-md cursor-pointer hover:brightness-110 active:scale-98 transition-all flex flex-col justify-between text-slate-950"
+                    className="w-full p-3 rounded-xl bg-gradient-to-br from-amber-400 to-yellow-500 text-left border-2 border-yellow-300 shadow-md cursor-pointer hover:brightness-110 active:scale-98 transition-all flex flex-col justify-between text-slate-950"
                   >
                     <div className="flex items-center justify-between mb-1.5">
                       <span className="p-1.5 rounded-lg bg-slate-950/15">
@@ -476,15 +501,39 @@ export const Navbar: React.FC<NavbarProps> = ({
                   </button>
                 )}
 
-                {/* ➕ Registration Button (If not logged in) */}
-                {!currentUser && (
+                {/* ➕ Sponsor-Assisted Join (If logged in) OR Self-Registration (If guest) */}
+                {currentUser ? (
+                  onOpenSponsorJoin && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMobileMenuOpen(false);
+                        onOpenSponsorJoin();
+                      }}
+                      className="w-full p-3 rounded-xl btn-tiranga text-left shadow-md cursor-pointer hover:brightness-110 active:scale-98 transition-all flex flex-col justify-between text-slate-950"
+                    >
+                      <div className="flex items-center justify-between mb-1.5">
+                        <span className="p-1.5 rounded-lg bg-slate-950/15">
+                          <UserPlus className="w-4 h-4 text-slate-950" />
+                        </span>
+                        <span className="text-[9px] font-black uppercase bg-slate-950 text-white px-1.5 py-0.5 rounded">
+                          स्पॉन्सर ID लॉक
+                        </span>
+                      </div>
+                      <div>
+                        <div className="text-xs font-black">➕ नया मेंबर जोड़ें</div>
+                        <div className="text-[10px] text-slate-900 font-medium">अपने नेटवर्क में टीम जोड़ें</div>
+                      </div>
+                    </button>
+                  )
+                ) : (
                   <button
                     type="button"
                     onClick={() => {
                       setMobileMenuOpen(false);
                       onOpenAuth('register');
                     }}
-                    className="p-3 rounded-xl btn-tiranga text-left shadow-md cursor-pointer hover:brightness-110 active:scale-98 transition-all flex flex-col justify-between text-slate-950"
+                    className="w-full p-3 rounded-xl btn-tiranga text-left shadow-md cursor-pointer hover:brightness-110 active:scale-98 transition-all flex flex-col justify-between text-slate-950"
                   >
                     <div className="flex items-center justify-between mb-1.5">
                       <span className="p-1.5 rounded-lg bg-slate-950/15">
@@ -509,8 +558,8 @@ export const Navbar: React.FC<NavbarProps> = ({
                       setMobileMenuOpen(false);
                       onOpenMessenger();
                     }}
-                    className={`p-3 rounded-xl bg-gradient-to-br from-emerald-600 to-teal-700 text-left border border-emerald-400 shadow-md cursor-pointer hover:brightness-110 active:scale-98 transition-all flex flex-col justify-between text-white ${
-                      currentUser ? 'col-span-2 sm:col-span-1' : ''
+                    className={`w-full p-3 rounded-xl bg-gradient-to-br from-emerald-600 to-teal-700 text-left border border-emerald-400 shadow-md cursor-pointer hover:brightness-110 active:scale-98 transition-all flex flex-col justify-between text-white ${
+                      currentUser ? 'sm:col-span-1' : ''
                     }`}
                   >
                     <div className="flex items-center justify-between mb-1.5">
@@ -559,19 +608,19 @@ export const Navbar: React.FC<NavbarProps> = ({
                 </form>
               </div>
 
-              {/* 3. Platform Navigation Grid (Clean 2-Column Cards) */}
+              {/* 3. Platform Navigation Items (All Extra Systems inside Popup Modal) */}
               <div className="pt-3">
                 <div className="text-[11px] font-black text-slate-700 dark:text-slate-300 mb-2">
-                  मुख्य नेविगेशन ऑप्शन्स
+                  सभी प्लेटफॉर्म सेवाएं & पॉपअप मेनू
                 </div>
-                <div className="grid grid-cols-2 gap-2 text-xs font-bold">
+                <div className="flex flex-col sm:grid sm:grid-cols-2 gap-2 text-xs font-bold">
                   <button
                     type="button"
                     onClick={() => {
                       setMobileMenuOpen(false);
                       onNavigateHome();
                     }}
-                    className="p-2.5 rounded-xl text-left bg-slate-100 dark:bg-slate-800 hover:bg-sky-50 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 flex items-center gap-2 cursor-pointer transition-all"
+                    className="w-full p-2.5 rounded-xl text-left bg-slate-100 dark:bg-slate-800 hover:bg-sky-50 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 flex items-center gap-2 cursor-pointer transition-all"
                   >
                     <Home className="w-4 h-4 text-sky-500 shrink-0" />
                     <span>🏠 होम पेज</span>
@@ -579,8 +628,8 @@ export const Navbar: React.FC<NavbarProps> = ({
 
                   <button
                     type="button"
-                    onClick={() => handleLinkClick('#what-is-fme-poster')}
-                    className="p-2.5 rounded-xl text-left bg-slate-100 dark:bg-slate-800 hover:bg-amber-50 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 flex items-center gap-2 cursor-pointer transition-all"
+                    onClick={() => handleFeatureClick('what-is-fme', '#what-is-fme-poster')}
+                    className="w-full p-2.5 rounded-xl text-left bg-slate-100 dark:bg-slate-800 hover:bg-amber-50 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 flex items-center gap-2 cursor-pointer transition-all"
                   >
                     <Sparkles className="w-4 h-4 text-amber-500 shrink-0" />
                     <span>✨ FME क्या है?</span>
@@ -588,8 +637,8 @@ export const Navbar: React.FC<NavbarProps> = ({
 
                   <button
                     type="button"
-                    onClick={() => handleLinkClick('#plans')}
-                    className="p-2.5 rounded-xl text-left bg-slate-100 dark:bg-slate-800 hover:bg-emerald-50 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 flex items-center gap-2 cursor-pointer transition-all"
+                    onClick={() => handleFeatureClick('plans', '#plans')}
+                    className="w-full p-2.5 rounded-xl text-left bg-slate-100 dark:bg-slate-800 hover:bg-emerald-50 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 flex items-center gap-2 cursor-pointer transition-all"
                   >
                     <TrendingUp className="w-4 h-4 text-emerald-500 shrink-0" />
                     <span>💎 प्लान्स ₹100-₹1000</span>
@@ -597,8 +646,17 @@ export const Navbar: React.FC<NavbarProps> = ({
 
                   <button
                     type="button"
-                    onClick={() => handleLinkClick('#top-earners')}
-                    className="p-2.5 rounded-xl text-left bg-slate-100 dark:bg-slate-800 hover:bg-yellow-50 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 flex items-center gap-2 cursor-pointer transition-all"
+                    onClick={() => handleFeatureClick('notice', '#notice')}
+                    className="w-full p-2.5 rounded-xl text-left bg-slate-100 dark:bg-slate-800 hover:bg-rose-50 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 flex items-center gap-2 cursor-pointer transition-all"
+                  >
+                    <Megaphone className="w-4 h-4 text-rose-500 shrink-0" />
+                    <span>📢 जरूरी सूचना & अपडेट</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => handleFeatureClick('top-earners', '#top-earners')}
+                    className="w-full p-2.5 rounded-xl text-left bg-slate-100 dark:bg-slate-800 hover:bg-yellow-50 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 flex items-center gap-2 cursor-pointer transition-all"
                   >
                     <Award className="w-4 h-4 text-yellow-500 shrink-0" />
                     <span>🏆 टॉप अर्नर्स</span>
@@ -606,11 +664,47 @@ export const Navbar: React.FC<NavbarProps> = ({
 
                   <button
                     type="button"
-                    onClick={() => handleLinkClick('#community')}
-                    className="p-2.5 rounded-xl text-left bg-slate-100 dark:bg-slate-800 hover:bg-orange-50 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 flex items-center gap-2 cursor-pointer transition-all"
+                    onClick={() => handleFeatureClick('community', '#community')}
+                    className="w-full p-2.5 rounded-xl text-left bg-slate-100 dark:bg-slate-800 hover:bg-orange-50 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 flex items-center gap-2 cursor-pointer transition-all"
                   >
                     <MessageSquare className="w-4 h-4 text-orange-500 shrink-0" />
                     <span>🌐 कम्युनिटी फ़ीड</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => handleFeatureClick('calculator', '#calculator')}
+                    className="w-full p-2.5 rounded-xl text-left bg-slate-100 dark:bg-slate-800 hover:bg-indigo-50 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 flex items-center gap-2 cursor-pointer transition-all"
+                  >
+                    <Calculator className="w-4 h-4 text-indigo-500 shrink-0" />
+                    <span>🧮 कमाई कैलकुलेटर</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => handleFeatureClick('how-it-works', '#how-it-works')}
+                    className="w-full p-2.5 rounded-xl text-left bg-slate-100 dark:bg-slate-800 hover:bg-teal-50 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 flex items-center gap-2 cursor-pointer transition-all"
+                  >
+                    <Workflow className="w-4 h-4 text-teal-500 shrink-0" />
+                    <span>⚙️ कैसे काम करता है?</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => handleFeatureClick('faq', '#faq')}
+                    className="w-full p-2.5 rounded-xl text-left bg-slate-100 dark:bg-slate-800 hover:bg-violet-50 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 flex items-center gap-2 cursor-pointer transition-all"
+                  >
+                    <QuestionIcon className="w-4 h-4 text-violet-500 shrink-0" />
+                    <span>❓ सवाल-जवाब (FAQ)</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => handleFeatureClick('contact', '#contact')}
+                    className="w-full p-2.5 rounded-xl text-left bg-slate-100 dark:bg-slate-800 hover:bg-emerald-50 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 flex items-center gap-2 cursor-pointer transition-all"
+                  >
+                    <Phone className="w-4 h-4 text-emerald-600 shrink-0" />
+                    <span>📞 संपर्क & सहायता</span>
                   </button>
 
                   <button
@@ -619,7 +713,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                       setMobileMenuOpen(false);
                       onOpenPublicCard();
                     }}
-                    className="p-2.5 rounded-xl text-left bg-slate-100 dark:bg-slate-800 hover:bg-amber-50 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 flex items-center gap-2 cursor-pointer transition-all"
+                    className="w-full p-2.5 rounded-xl text-left bg-slate-100 dark:bg-slate-800 hover:bg-amber-50 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 flex items-center gap-2 cursor-pointer transition-all"
                   >
                     <CreditCard className="w-4 h-4 text-amber-500 shrink-0" />
                     <span>🪪 ID कार्ड सर्च</span>
@@ -631,7 +725,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                       setMobileMenuOpen(false);
                       onOpenModal('govt');
                     }}
-                    className="p-2.5 rounded-xl text-left bg-slate-100 dark:bg-slate-800 hover:bg-emerald-50 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 flex items-center gap-2 cursor-pointer transition-all"
+                    className="w-full p-2.5 rounded-xl text-left bg-slate-100 dark:bg-slate-800 hover:bg-emerald-50 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 flex items-center gap-2 cursor-pointer transition-all"
                   >
                     <ShieldCheck className="w-4 h-4 text-emerald-500 shrink-0" />
                     <span>⚖️ Govt रूल्स</span>
@@ -643,7 +737,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                       setMobileMenuOpen(false);
                       onOpenModal('guide');
                     }}
-                    className="p-2.5 rounded-xl text-left bg-slate-100 dark:bg-slate-800 hover:bg-cyan-50 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 flex items-center gap-2 cursor-pointer transition-all"
+                    className="w-full p-2.5 rounded-xl text-left bg-slate-100 dark:bg-slate-800 hover:bg-cyan-50 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 flex items-center gap-2 cursor-pointer transition-all"
                   >
                     <BookOpen className="w-4 h-4 text-cyan-500 shrink-0" />
                     <span>📖 यूजर गाइड & FAQ</span>
@@ -655,7 +749,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                       setMobileMenuOpen(false);
                       onOpenModal('about');
                     }}
-                    className="p-2.5 rounded-xl text-left bg-slate-100 dark:bg-slate-800 hover:bg-sky-50 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 flex items-center gap-2 cursor-pointer transition-all"
+                    className="w-full p-2.5 rounded-xl text-left bg-slate-100 dark:bg-slate-800 hover:bg-sky-50 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 flex items-center gap-2 cursor-pointer transition-all"
                   >
                     <Info className="w-4 h-4 text-sky-500 shrink-0" />
                     <span>ℹ️ अबाउट FME</span>
@@ -667,7 +761,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                       setMobileMenuOpen(false);
                       onOpenModal('disclaimer');
                     }}
-                    className="p-2.5 rounded-xl text-left bg-slate-100 dark:bg-slate-800 hover:bg-rose-50 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 flex items-center gap-2 cursor-pointer transition-all"
+                    className="w-full p-2.5 rounded-xl text-left bg-slate-100 dark:bg-slate-800 hover:bg-rose-50 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 flex items-center gap-2 cursor-pointer transition-all"
                   >
                     <FileText className="w-4 h-4 text-rose-500 shrink-0" />
                     <span>⚠️ डिक्लरेशन व नीति</span>
@@ -692,87 +786,6 @@ export const Navbar: React.FC<NavbarProps> = ({
           </div>
         </div>
       )}
-
-      {/* 📱 MOBILE BOTTOM FIXED DOCK BAR - THUMB-FRIENDLY QUICK ACTION BAR */}
-      <nav
-        aria-label="मोबाइल क्विक नेविगेशन बार"
-        className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-slate-950/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 px-2 py-1.5 flex items-center justify-around shadow-2xl safe-area-bottom"
-      >
-        <button
-          type="button"
-          onClick={onNavigateHome}
-          className={`flex flex-col items-center justify-center py-0.5 px-2 rounded-lg text-[10px] font-black transition-all cursor-pointer ${
-            currentView === 'home'
-              ? 'text-sky-600 dark:text-sky-400 font-black'
-              : 'text-slate-500 dark:text-slate-400 hover:text-sky-600'
-          }`}
-        >
-          <Home className="w-4 h-4 mb-0.5" />
-          <span>होम</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => handleLinkClick('#plans')}
-          className="flex flex-col items-center justify-center py-0.5 px-2 rounded-lg text-[10px] font-bold text-slate-500 dark:text-slate-400 hover:text-emerald-500 transition-all cursor-pointer"
-        >
-          <TrendingUp className="w-4 h-4 mb-0.5 text-emerald-500" />
-          <span>प्लान्स</span>
-        </button>
-
-        {onOpenMessenger && (
-          <button
-            type="button"
-            onClick={onOpenMessenger}
-            className="flex flex-col items-center justify-center py-0.5 px-2 rounded-lg text-[10px] font-bold text-slate-500 dark:text-slate-400 hover:text-cyan-500 relative transition-all cursor-pointer"
-          >
-            <div className="relative">
-              <MessageCircle className="w-4 h-4 mb-0.5 text-cyan-500" />
-              {unreadChatCount > 0 && (
-                <span className="absolute -top-1.5 -right-2 min-w-3.5 h-3.5 px-0.5 bg-rose-500 text-white text-[9px] font-black rounded-full flex items-center justify-center animate-pulse">
-                  {unreadChatCount > 99 ? '99+' : unreadChatCount}
-                </span>
-              )}
-            </div>
-            <span>चैट</span>
-          </button>
-        )}
-
-        {/* Tab 4: 🔒 Admin Panel Button (Always visible on mobile bottom dock) */}
-        <button
-          type="button"
-          onClick={onOpenAdmin}
-          className="flex flex-col items-center justify-center py-0.5 px-2 rounded-lg text-[10px] font-black text-purple-600 dark:text-purple-400 hover:text-purple-500 transition-all cursor-pointer active:scale-95"
-        >
-          <Lock className="w-4 h-4 mb-0.5 text-purple-500" />
-          <span>एडमिन</span>
-        </button>
-
-        {/* Tab 5: 🔑 Login or 👤 User Dashboard Button (Always visible on mobile bottom dock) */}
-        {currentUser ? (
-          <button
-            type="button"
-            onClick={onOpenDashboard}
-            className={`flex flex-col items-center justify-center py-0.5 px-2 rounded-lg text-[10px] font-black transition-all cursor-pointer active:scale-95 ${
-              currentView === 'dashboard'
-                ? 'text-sky-600 dark:text-sky-400 font-black'
-                : 'text-slate-500 dark:text-slate-400 hover:text-sky-600'
-            }`}
-          >
-            <LayoutDashboard className="w-4 h-4 mb-0.5" />
-            <span>डैशबोर्ड</span>
-          </button>
-        ) : (
-          <button
-            type="button"
-            onClick={() => onOpenAuth('login')}
-            className="flex flex-col items-center justify-center py-0.5 px-2 rounded-lg text-[10px] font-black text-amber-600 dark:text-yellow-400 hover:text-amber-500 transition-all cursor-pointer active:scale-95"
-          >
-            <LogIn className="w-4 h-4 mb-0.5 text-amber-500 dark:text-yellow-400" />
-            <span>लॉगिन</span>
-          </button>
-        )}
-      </nav>
     </>
   );
 };

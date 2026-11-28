@@ -220,16 +220,16 @@ export const PosterArticleSlide: React.FC<PosterArticleSlideProps> = ({ onStartW
     <section id="what-is-fme-poster" className="w-full max-w-6xl mx-auto px-4 sm:px-6 mb-16 pt-2">
       {/* Flipkart Style Section Header */}
       <div className="text-center max-w-3xl mx-auto mb-8 space-y-3">
-        <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#2874f0]/10 dark:bg-blue-950/80 text-[#2874f0] dark:text-blue-300 text-xs font-black uppercase tracking-wider border border-[#2874f0]/20 shadow-2xs">
-          <Sparkles className="w-3.5 h-3.5 text-yellow-500 fill-yellow-400" />
+        <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white/95 dark:bg-blue-950/90 text-blue-700 dark:text-blue-200 text-xs font-black uppercase tracking-wider border border-[#2874f0]/40 shadow-xs">
+          <Sparkles className="w-3.5 h-3.5 text-amber-500 fill-amber-400" />
           <span>FME विज़िटर गाइड · इस पेज पर क्या-क्या मिलेगा?</span>
         </div>
 
-        <h2 className="text-2xl sm:text-3xl md:text-4xl font-black text-slate-900 dark:text-white tracking-tight">
+        <h2 className="text-2xl sm:text-3xl md:text-4xl font-black text-slate-950 dark:text-white tracking-tight">
           जानिए FRESH MONEY EARN (FME) के सभी प्रीमियम फीचर्स
         </h2>
 
-        <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+        <p className="text-xs sm:text-sm text-slate-800 dark:text-slate-200 font-semibold leading-relaxed">
           फ्लिपकार्ट-स्टाइल प्रमोशनल शोकेस — जानिए डायरेक्ट रेफरल पेआउट (₹65/₹365/₹765), डिजिटल ID कार्ड्स, UPI व Stripe गेटवे और 1-on-1 एडमिन गाइड के बारे में।
         </p>
       </div>
@@ -266,12 +266,12 @@ export const PosterArticleSlide: React.FC<PosterArticleSlideProps> = ({ onStartW
       >
         {/* Top Mini Toolbar */}
         <div className="flex items-center justify-between px-5 py-3 border-b border-slate-100 dark:border-slate-800/80 bg-slate-50/70 dark:bg-slate-950/40 text-xs">
-          <div className="flex items-center gap-2">
-            <span className="font-mono font-black text-[#2874f0]">
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="font-mono font-black text-[#2874f0] dark:text-sky-400 shrink-0">
               फीचर {currentSlideIndex + 1} / {slides.length}
             </span>
-            <span className="text-slate-300 dark:text-slate-700">|</span>
-            <span className="text-[11px] font-bold text-slate-600 dark:text-slate-400 truncate">
+            <span className="text-slate-400 dark:text-slate-600">|</span>
+            <span className="text-[11px] font-bold text-slate-800 dark:text-slate-200 truncate">
               {currentSlide.badge}
             </span>
           </div>
@@ -325,7 +325,7 @@ export const PosterArticleSlide: React.FC<PosterArticleSlideProps> = ({ onStartW
                 </p>
               </div>
 
-              <div className="p-3.5 rounded-2xl bg-white/10 backdrop-blur-sm border border-white/15 shadow-inner">
+              <div className="p-3.5 rounded-2xl bg-slate-950/35 backdrop-blur-sm border border-white/25 shadow-inner">
                 <div className="text-[10px] font-bold text-yellow-300 uppercase tracking-widest">
                   मुख्य लाभ (Highlight)
                 </div>
@@ -337,40 +337,40 @@ export const PosterArticleSlide: React.FC<PosterArticleSlideProps> = ({ onStartW
 
             {/* Poster Badges */}
             <div className="relative my-6 space-y-2.5">
-              <div className="p-3 rounded-xl bg-black/25 backdrop-blur-xs border border-white/10 flex items-center gap-3">
+              <div className="p-3 rounded-xl bg-slate-950/45 backdrop-blur-xs border border-white/20 flex items-center gap-3">
                 <div className="w-8 h-8 rounded-lg bg-emerald-500/30 flex items-center justify-center text-emerald-300 shrink-0">
                   <TrendingUp className="w-4 h-4" />
                 </div>
                 <div className="text-xs">
                   <div className="font-bold text-white">डायरेक्ट इंस्टेंट पेआउट्स</div>
-                  <div className="text-[10px] text-slate-300">₹65, ₹365 और ₹765 तुरंत क्रेडिट</div>
+                  <div className="text-[11px] text-slate-100 font-medium">₹65, ₹365 और ₹765 तुरंत क्रेडिट</div>
                 </div>
               </div>
 
-              <div className="p-3 rounded-xl bg-black/25 backdrop-blur-xs border border-white/10 flex items-center gap-3">
+              <div className="p-3 rounded-xl bg-slate-950/45 backdrop-blur-xs border border-white/20 flex items-center gap-3">
                 <div className="w-8 h-8 rounded-lg bg-amber-500/30 flex items-center justify-center text-amber-300 shrink-0">
                   <Crown className="w-4 h-4" />
                 </div>
                 <div className="text-xs">
                   <div className="font-bold text-white">रॉयल क्राउन & प्लेटिनम ID कार्ड</div>
-                  <div className="text-[10px] text-slate-300">कानूनी मान्य व सुरक्षा मास्किंग युक्त</div>
+                  <div className="text-[11px] text-slate-100 font-medium">कानूनी मान्य व सुरक्षा मास्किंग युक्त</div>
                 </div>
               </div>
 
-              <div className="p-3 rounded-xl bg-black/25 backdrop-blur-xs border border-white/10 flex items-center gap-3">
+              <div className="p-3 rounded-xl bg-slate-950/45 backdrop-blur-xs border border-white/20 flex items-center gap-3">
                 <div className="w-8 h-8 rounded-lg bg-blue-500/30 flex items-center justify-center text-blue-300 shrink-0">
                   <ShieldCheck className="w-4 h-4" />
                 </div>
                 <div className="text-xs">
                   <div className="font-bold text-white">आधिकारिक UPI & Stripe</div>
-                  <div className="text-[10px] text-slate-300">{OFFICIAL_UPI_ID} (विकास कुमार)</div>
+                  <div className="text-[11px] text-slate-100 font-medium">{OFFICIAL_UPI_ID} (विकास कुमार)</div>
                 </div>
               </div>
             </div>
 
-            <div className="relative pt-4 border-t border-white/10 flex items-center justify-between text-[11px] text-slate-300">
+            <div className="relative pt-4 border-t border-white/20 flex items-center justify-between text-[11px] text-white/95">
               <span className="flex items-center gap-1 font-bold">
-                <Award className="w-3.5 h-3.5 text-yellow-400" />
+                <Award className="w-3.5 h-3.5 text-yellow-300" />
                 <span>FRESH MONEY EARN (FME)</span>
               </span>
               <span className="font-mono font-bold text-yellow-300">FME Assured</span>
@@ -426,10 +426,10 @@ export const PosterArticleSlide: React.FC<PosterArticleSlideProps> = ({ onStartW
                   {currentSlide.keyBenefits.map((benefit, bIdx) => (
                     <div
                       key={bIdx}
-                      className="flex items-center gap-2 p-2 rounded-xl bg-blue-50 dark:bg-blue-950/40 text-xs font-bold text-slate-950 dark:text-slate-100 border border-blue-300 dark:border-blue-800"
+                      className="flex items-start gap-2 p-2.5 rounded-xl bg-blue-50 dark:bg-blue-950/50 text-xs font-bold text-slate-950 dark:text-slate-100 border border-blue-300 dark:border-blue-800"
                     >
-                      <CheckCircle2 className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0" />
-                      <span className="truncate">{benefit}</span>
+                      <CheckCircle2 className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0 mt-0.5" />
+                      <span className="leading-snug break-words">{benefit}</span>
                     </div>
                   ))}
                 </div>

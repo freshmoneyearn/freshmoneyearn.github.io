@@ -1,9 +1,7 @@
 import React, { useState } from 'react';
 import {
   X,
-  CreditCard,
   QrCode,
-  CheckCircle2,
   Copy,
   CheckCheck,
   Upload,
@@ -11,11 +9,6 @@ import {
   ArrowRight,
   ShieldCheck,
   Smartphone,
-  Sparkles,
-  Zap,
-  Building2,
-  Wallet,
-  AlertCircle,
 } from 'lucide-react';
 import { PlanType, UserProfile } from '../types';
 import { PLANS, OFFICIAL_UPI_ID, OFFICIAL_UPI_NAME } from '../data/plans';
@@ -43,18 +36,11 @@ export const PaymentGatewayModal: React.FC<PaymentGatewayModalProps> = ({
   onPaymentSuccess,
 }) => {
   const { showToast } = useToast();
-  const [paymentMethod, setPaymentMethod] = useState<'upi' | 'stripe' | 'qr'>('upi');
   const [copiedUpi, setCopiedUpi] = useState(false);
   const [utrNumber, setUtrNumber] = useState('');
   const [proofImage, setProofImage] = useState<string | null>(null);
   const [compressing, setCompressing] = useState(false);
   const [processingPayment, setProcessingPayment] = useState(false);
-
-  // Stripe form fields
-  const [cardNumber, setCardNumber] = useState('');
-  const [cardExpiry, setCardExpiry] = useState('');
-  const [cardCvc, setCardCvc] = useState('');
-  const [cardName, setCardName] = useState(currentUser?.name || '');
 
   if (!isOpen) return null;
 
@@ -92,6 +78,18 @@ export const PaymentGatewayModal: React.FC<PaymentGatewayModalProps> = ({
 
   const handleUpiSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+
+    // New visitor: Clicking Submit immediately opens Login / Register / Join popup
+    if (!currentUser) {
+      onPaymentSuccess({
+        plan: selectedPlan,
+        method: 'upi',
+        utrNumber: utrNumber.trim() || undefined,
+        proofDataUrl: proofImage || undefined,
+      });
+      return;
+    }
+
     if (!utrNumber.trim() && !proofImage) {
       showToast(
         'पेमेंट प्रूफ आवश्यक है',
@@ -110,25 +108,7 @@ export const PaymentGatewayModal: React.FC<PaymentGatewayModalProps> = ({
         utrNumber: utrNumber.trim(),
         proofDataUrl: proofImage || undefined,
       });
-    }, 1200);
-  };
-
-  const handleStripeSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (cardNumber.replace(/\s/g, '').length < 15 || !cardExpiry || !cardCvc) {
-      showToast('कार्ड विवरण अधूरा', 'कृपया सभी आवश्यक कार्ड विवरण सही दर्ज करें।', 'error');
-      return;
-    }
-
-    setProcessingPayment(true);
-    setTimeout(() => {
-      setProcessingPayment(false);
-      onPaymentSuccess({
-        plan: selectedPlan,
-        method: 'stripe',
-        utrNumber: `STRIPE_CH_${Date.now().toString().slice(-8)}`,
-      });
-    }, 1600);
+    }, 1000);
   };
 
   return (
@@ -168,40 +148,22 @@ export const PaymentGatewayModal: React.FC<PaymentGatewayModalProps> = ({
           </button>
         </div>
 
-        {/* Payment Method Selector Tabs */}
-        <div className="px-6 pt-4 pb-2 bg-slate-50 dark:bg-slate-950/50 border-b border-slate-200 dark:border-slate-800 flex gap-2 overflow-x-auto shrink-0">
-          <button
-            type="button"
-            onClick={() => setPaymentMethod('upi')}
-            className={`py-2 px-3.5 rounded-xl text-xs font-black flex items-center gap-2 cursor-pointer transition-all shrink-0 ${
-              paymentMethod === 'upi'
-                ? 'bg-[#2874f0] text-white shadow-sm'
-                : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300'
-            }`}
-          >
+        {/* UPI / QR Only Method Bar (Card option removed) */}
+        <div className="px-6 pt-4 pb-2.5 bg-slate-50 dark:bg-slate-950/50 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2 shrink-0">
+          <div className="py-2 px-3.5 rounded-xl text-xs font-black flex items-center gap-2 bg-[#2874f0] text-white shadow-sm">
             <Smartphone className="w-4 h-4" />
-            <span>UPI / QR कोड (तत्काल)</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setPaymentMethod('stripe')}
-            className={`py-2 px-3.5 rounded-xl text-xs font-black flex items-center gap-2 cursor-pointer transition-all shrink-0 ${
-              paymentMethod === 'stripe'
-                ? 'bg-[#2874f0] text-white shadow-sm'
-                : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300'
-            }`}
-          >
-            <CreditCard className="w-4 h-4" />
-            <span>Stripe ऑनलाइन कार्ड</span>
-          </button>
+            <span>UPI / QR कोड भुगतान (100% सुरक्षित)</span>
+          </div>
+          {!currentUser && (
+            <span className="text-[10px] sm:text-xs font-bold text-emerald-700 dark:text-emerald-400">
+              सबमिट करने पर जॉइन / लॉगिन पॉपअप खुलेगा
+            </span>
+          )}
         </div>
 
-        {/* Tab Body */}
+        {/* Body (UPI & QR Code Flow) */}
         <div className="p-5 sm:p-6 overflow-y-auto space-y-5 text-slate-900 dark:text-slate-100 flex-1">
-          {paymentMethod === 'upi' ? (
-            /* 1️⃣ UPI & QR CODE FLOW */
-            <form onSubmit={handleUpiSubmit} className="space-y-4">
+          <form onSubmit={handleUpiSubmit} className="space-y-4">
               {/* Official UPI Details Box */}
               <div className="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/30 border-2 border-amber-300 dark:border-amber-700 space-y-3">
                 <div className="flex items-center justify-between">
@@ -338,6 +300,12 @@ export const PaymentGatewayModal: React.FC<PaymentGatewayModalProps> = ({
               >
                 {processingPayment ? (
                   <span>पेमेंट सत्यापित हो रही है...</span>
+                ) : !currentUser ? (
+                  <>
+                    <Lock className="w-4 h-4" />
+                    <span>आगे बढ़ें — लॉगिन / रजिस्टर / Join करें (₹{plan.price})</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </>
                 ) : (
                   <>
                     <Lock className="w-4 h-4" />
@@ -347,103 +315,6 @@ export const PaymentGatewayModal: React.FC<PaymentGatewayModalProps> = ({
                 )}
               </button>
             </form>
-          ) : (
-            /* 2️⃣ STRIPE CARD ONLINE GATEWAY */
-            <form onSubmit={handleStripeSubmit} className="space-y-4">
-              <div className="p-3.5 rounded-2xl bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-900 flex items-center gap-3">
-                <div className="w-8 h-8 rounded-lg bg-indigo-600 text-white flex items-center justify-center shrink-0">
-                  <CreditCard className="w-4 h-4" />
-                </div>
-                <div className="text-xs">
-                  <div className="font-bold text-indigo-900 dark:text-indigo-200">
-                    Stripe 256-Bit SSL सुरक्षित पेमेंट
-                  </div>
-                  <div className="text-[10px] text-slate-500">
-                    डेबिट कार्ड, क्रेडिट कार्ड व अंतरराष्ट्रीय कार्ड समर्थित
-                  </div>
-                </div>
-              </div>
-
-              <div className="space-y-3">
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                    कार्ड नंबर (Card Number):
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    maxLength={19}
-                    value={cardNumber}
-                    onChange={(e) => setCardNumber(e.target.value)}
-                    placeholder="4000 1234 5678 9010"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white font-mono text-xs focus:ring-2 focus:ring-[#2874f0] focus:outline-hidden"
-                  />
-                </div>
-
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                      समाप्ति तिथि (MM/YY):
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      maxLength={5}
-                      value={cardExpiry}
-                      onChange={(e) => setCardExpiry(e.target.value)}
-                      placeholder="12/28"
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white font-mono text-xs focus:ring-2 focus:ring-[#2874f0] focus:outline-hidden"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                      CVC / CVV:
-                    </label>
-                    <input
-                      type="password"
-                      required
-                      maxLength={4}
-                      value={cardCvc}
-                      onChange={(e) => setCardCvc(e.target.value)}
-                      placeholder="•••"
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white font-mono text-xs focus:ring-2 focus:ring-[#2874f0] focus:outline-hidden"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                    कार्डधारक का नाम (Name on Card):
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={cardName}
-                    onChange={(e) => setCardName(e.target.value)}
-                    placeholder="उदा. Rahul Sharma"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white text-xs focus:ring-2 focus:ring-[#2874f0] focus:outline-hidden"
-                  />
-                </div>
-              </div>
-
-              <button
-                type="submit"
-                disabled={processingPayment}
-                className="w-full py-3.5 px-6 rounded-2xl bg-[#2874f0] hover:bg-[#2063d3] active:scale-98 text-white font-black text-sm shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
-              >
-                {processingPayment ? (
-                  <span>Stripe कार्ड प्रोसेस हो रहा है...</span>
-                ) : (
-                  <>
-                    <Lock className="w-4 h-4" />
-                    <span>₹{plan.price} Stripe से भुगतान करें</span>
-                    <ArrowRight className="w-4 h-4" />
-                  </>
-                )}
-              </button>
-            </form>
-          )}
         </div>
 
         {/* Modal Footer Note */}

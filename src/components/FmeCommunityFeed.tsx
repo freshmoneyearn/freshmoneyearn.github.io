@@ -30,6 +30,7 @@ import {
   deleteSocialPost,
 } from '../services/fmeService';
 import { useToast } from './Toast';
+import { buildReferralLink, getAppBaseUrl, copyToClipboard } from '../utils/urlHelpers';
 
 interface FmeCommunityFeedProps {
   currentUser: UserProfile;
@@ -139,8 +140,7 @@ export const FmeCommunityFeed: React.FC<FmeCommunityFeedProps> = ({
   };
 
   const handleInsertMyReferral = () => {
-    const origin = window.location.origin;
-    const refLink = `${origin}/?ref=${currentUser.userId}`;
+    const refLink = buildReferralLink(currentUser.userId);
     setLinkUrl(refLink);
     setLinkTitle(`${currentUser.name} (ID: ${currentUser.userId}) के साथ FME जॉइन करें`);
     setLinkDesc(`100% वेरिफाइड इंडियन इनकम सिस्टम। तुरंत UPI विड्रॉल और 24/7 सपोर्ट।`);
@@ -214,13 +214,11 @@ export const FmeCommunityFeed: React.FC<FmeCommunityFeedProps> = ({
     }
   };
 
-  const handleSharePost = (post: SocialPost) => {
-    const shareText = `🇮🇳 FRESH MONEY EARN कम्युनिटी पोस्ट:\n\n${post.authorName} (ID: ${post.authorFmeId}):\n"${post.content.substring(0, 150)}..."\n\nप्लेटफॉर्म देखें: ${window.location.origin}`;
-    
-    if (navigator.clipboard) {
-      navigator.clipboard.writeText(shareText);
-      showToast('लिंक कॉपी हुआ! 📋', 'पोस्ट टेक्स्ट और लिंक क्लिपबोर्ड पर कॉपी हो गया।', 'success');
-    }
+  const handleSharePost = async (post: SocialPost) => {
+    const shareText = `🇮🇳 FRESH MONEY EARN कम्युनिटी पोस्ट:\n\n${post.authorName} (ID: ${post.authorFmeId}):\n"${post.content.substring(0, 150)}..."\n\nप्लेटफॉर्म देखें: ${getAppBaseUrl()}`;
+
+    await copyToClipboard(shareText);
+    showToast('लिंक कॉपी हुआ! 📋', 'पोस्ट टेक्स्ट और लिंक क्लिपबोर्ड पर कॉपी हो गया।', 'success');
 
     const waUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(shareText)}`;
     window.open(waUrl, '_blank');
@@ -246,27 +244,28 @@ export const FmeCommunityFeed: React.FC<FmeCommunityFeedProps> = ({
   return (
     <div className="w-full max-w-full space-y-4">
       {/* Community Header Banner */}
-      <div className="p-4 sm:p-5 rounded-3xl bg-linear-to-r from-orange-500 via-sky-500 to-emerald-600 text-white shadow-xl relative overflow-hidden">
+      <div className="p-4 sm:p-5 rounded-3xl bg-linear-to-r from-orange-600 via-sky-700 to-emerald-700 text-white shadow-xl relative overflow-hidden">
+        <div className="absolute inset-0 bg-slate-950/35 pointer-events-none" />
         <div className="absolute -right-10 -bottom-10 w-44 h-44 bg-white/10 rounded-full blur-2xl pointer-events-none" />
         <div className="relative z-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
           <div className="space-y-1">
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 flex-wrap">
               <span className="text-xl">🌐</span>
-              <h2 className="text-base sm:text-xl font-black tracking-tight drop-shadow-xs">
+              <h2 className="text-base sm:text-xl font-black tracking-tight text-white">
                 FME सोशल कम्युनिटी & फ़ीड
               </h2>
-              <span className="px-2 py-0.5 rounded-full bg-white/20 text-[10px] font-black uppercase tracking-wider backdrop-blur-xs">
+              <span className="px-2 py-0.5 rounded-full bg-slate-950/50 border border-white/25 text-[10px] font-black uppercase tracking-wider text-yellow-300">
                 लाइव फ़ीड
               </span>
             </div>
-            <p className="text-xs sm:text-sm text-white/90 font-medium max-w-xl leading-relaxed">
+            <p className="text-xs sm:text-sm text-white font-semibold max-w-xl leading-relaxed">
               अपने कमाई के स्क्रीनशॉट, रेफरल लिंक और वीडियो शेयर करें, नए दोस्तों से जुड़ें और 1-on-1 मैसेंजर चैट करें।
             </p>
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            <div className="px-3 py-1.5 rounded-2xl bg-black/20 backdrop-blur-md border border-white/20 text-center">
-              <span className="text-[10px] text-white/80 block uppercase font-bold">एक्टिव मेंबर्स</span>
+            <div className="px-3 py-1.5 rounded-2xl bg-slate-950/55 backdrop-blur-md border border-white/25 text-center">
+              <span className="text-[10px] text-white/95 block uppercase font-bold">एक्टिव मेंबर्स</span>
               <span className="text-xs sm:text-sm font-black text-amber-300">1,240+ ऑनलाइन</span>
             </div>
           </div>
@@ -287,7 +286,7 @@ export const FmeCommunityFeed: React.FC<FmeCommunityFeedProps> = ({
               onChange={(e) => setContent(e.target.value)}
               placeholder={`${currentUser.name.split(' ')[0]} जी, आज क्या कमाई हुई या क्या शेयर करना चाहते हैं?`}
               rows={3}
-              className="w-full p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-[#2874f0] resize-none"
+              className="w-full p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-300 dark:border-slate-700 text-xs sm:text-sm text-slate-950 dark:text-white placeholder:text-slate-500 dark:placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-[#2874f0] resize-none"
             />
           </div>
         </div>
@@ -498,7 +497,7 @@ export const FmeCommunityFeed: React.FC<FmeCommunityFeedProps> = ({
                           </span>
                         )}
                       </div>
-                      <p className="text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400">
+                      <p className="text-[10px] sm:text-[11px] text-slate-700 dark:text-slate-300 font-medium">
                         {new Date(post.createdAt).toLocaleDateString('hi-IN', {
                           day: 'numeric',
                           month: 'short',
@@ -578,7 +577,7 @@ export const FmeCommunityFeed: React.FC<FmeCommunityFeedProps> = ({
                       <h5 className="text-xs font-black text-slate-900 dark:text-white truncate">
                         {post.linkTitle || post.linkUrl}
                       </h5>
-                      <p className="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-1">
+                      <p className="text-[11px] text-slate-700 dark:text-slate-300 line-clamp-1 font-medium">
                         {post.linkDesc || post.linkUrl}
                       </p>
                     </div>
@@ -606,7 +605,7 @@ export const FmeCommunityFeed: React.FC<FmeCommunityFeedProps> = ({
                 )}
 
                 {/* Likes / Comments Count Summary */}
-                <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
+                <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-[11px] text-slate-700 dark:text-slate-300 font-semibold">
                   <div className="flex items-center gap-1">
                     <span className="w-4 h-4 rounded-full bg-rose-500 text-white flex items-center justify-center text-[9px] shadow-xs">
                       ❤️
@@ -713,14 +712,14 @@ export const FmeCommunityFeed: React.FC<FmeCommunityFeedProps> = ({
                                 <span className="font-bold text-slate-900 dark:text-white text-[11px]">
                                   {cmt.authorName}
                                 </span>
-                                <span className="text-[9px] text-slate-400">
+                                <span className="text-[10px] text-slate-600 dark:text-slate-300 font-medium">
                                   {new Date(cmt.createdAt).toLocaleTimeString([], {
                                     hour: '2-digit',
                                     minute: '2-digit',
                                   })}
                                 </span>
                               </div>
-                              <p className="text-slate-700 dark:text-slate-300 text-[11px] mt-0.5">
+                              <p className="text-slate-800 dark:text-slate-200 text-[11px] mt-0.5 font-medium">
                                 {cmt.content}
                               </p>
                             </div>

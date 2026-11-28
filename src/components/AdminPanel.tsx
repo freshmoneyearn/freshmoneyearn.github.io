@@ -85,6 +85,7 @@ import {
 import { useToast } from './Toast';
 import { FmeLogo, FME_LOGO_OPTIONS, getActiveLogoImage, setAdminActiveLogo } from './FmeLogo';
 import { compressImageFile } from '../utils/imageCompressor';
+import { getAppBaseUrl, copyToClipboard } from '../utils/urlHelpers';
 import { HomePopupSliderModal } from './HomePopupSliderModal';
 
 interface AdminPanelProps {
@@ -722,7 +723,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onBackToApp, currentUser
       </div>
 
       {/* Navigation Tabs Bar */}
-      <div className="flex gap-2 border-b border-slate-200 dark:border-slate-800 pb-2 overflow-x-auto no-scrollbar">
+      <div className="flex flex-wrap gap-1.5 sm:gap-2 border-b border-slate-200 dark:border-slate-800 pb-3">
         <button
           type="button"
           onClick={() => setActiveTab('users')}
@@ -2262,8 +2263,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onBackToApp, currentUser
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
-                onClick={() => {
-                  navigator.clipboard.writeText(`${window.location.origin}/#whatsapp-community`);
+                onClick={async () => {
+                  await copyToClipboard(`${getAppBaseUrl()}#whatsapp-community`);
                   setCopiedWaLink(true);
                   showToast('पेज लिंक कॉपी हुआ ✓', 'व्हाट्सएप लैंडिंग पेज लिंक क्लिपबोर्ड में कॉपी हो गया।', 'success');
                   setTimeout(() => setCopiedWaLink(false), 2000);
@@ -3031,7 +3032,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onBackToApp, currentUser
                   <span className="block text-[11px] font-bold text-slate-500 mb-1.5">
                     या नीचे दिए गए 6 डिफॉल्ट अवतारों में से चुनें:
                   </span>
-                  <div className="grid grid-cols-6 gap-2">
+                  <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
                     {[
                       'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&h=150&fit=crop&crop=faces',
                       'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&h=150&fit=crop&crop=faces',

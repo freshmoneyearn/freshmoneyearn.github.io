@@ -124,9 +124,9 @@ export const LiveAnnouncementBar: React.FC<LiveAnnouncementBarProps> = ({
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
     >
-      <div className="flex items-center h-10 sm:h-11 px-2 sm:px-4">
+      <div className="flex items-center h-10 sm:h-11 px-1.5 sm:px-4">
         {/* Left Fixed Badge: Pulsing LIVE Broadcast Indicator */}
-        <div className="flex items-center gap-2 shrink-0 z-20 bg-gradient-to-r from-slate-950 via-slate-950/95 to-transparent pr-3">
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 z-20 bg-gradient-to-r from-slate-950 via-slate-950/95 to-transparent pr-1.5 sm:pr-3">
           <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-rose-600 text-white font-black text-[10px] tracking-wider uppercase shadow-xs ring-2 ring-rose-400/40">
             <span className="relative flex h-2 w-2">
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-white opacity-90"></span>
@@ -143,7 +143,7 @@ export const LiveAnnouncementBar: React.FC<LiveAnnouncementBarProps> = ({
         </div>
 
         {/* Center: CONTINUOUS SLOW MARQUEE TICKER (धीमी गति में चलने वाली पट्टी) */}
-        <div className="flex-1 overflow-hidden relative mx-2">
+        <div className="flex-1 overflow-hidden relative mx-1 sm:mx-2 min-w-0">
           {/* Subtle gradient fades on left and right edges */}
           <div className="absolute left-0 top-0 bottom-0 w-6 bg-gradient-to-r from-slate-950 to-transparent z-10 pointer-events-none" />
           <div className="absolute right-0 top-0 bottom-0 w-6 bg-gradient-to-l from-slate-950 to-transparent z-10 pointer-events-none" />
@@ -193,7 +193,7 @@ export const LiveAnnouncementBar: React.FC<LiveAnnouncementBarProps> = ({
         </div>
 
         {/* Right Fixed Controls: Speed Toggle, Pause/Play, Dismiss */}
-        <div className="flex items-center gap-1.5 shrink-0 z-20 bg-gradient-to-l from-slate-950 via-slate-950/95 to-transparent pl-3">
+        <div className="flex items-center gap-1 sm:gap-1.5 shrink-0 z-20 bg-gradient-to-l from-slate-950 via-slate-950/95 to-transparent pl-1.5 sm:pl-3">
           {/* Speed Toggle (धीमी / सामान्य गति) */}
           <button
             type="button"
